@@ -59,6 +59,8 @@ public abstract class Enemy
     /// <summary>Elm: what an intent of this enemy does, as plain data (ElmTo.Target
     /// is the player). GameplayElm's pure update resolves it effect by effect.</summary>
     public abstract ElmEffect[] ElmIntent(Intent intent);
+    /// <summary>Elm: this enemy's reaction right after each player hit on it (ElmTo.Target is the player).</summary>
+    public virtual ElmEffect[] ElmWhenHit => [];
 }
 
 /// <summary>Everything Visuals.DrawEnemy needs to draw one enemy, this frame.</summary>

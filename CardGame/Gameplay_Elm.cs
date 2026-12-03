@@ -24,6 +24,14 @@ public abstract record ElmEffect
     public sealed record GainEnergy(int Amount) : ElmEffect;
     public sealed record LoseHp(int Amount) : ElmEffect;
     public sealed record Shout(string Text) : ElmEffect;
+
+    /// <summary>The player picks a card in the hand, it is discarded, then the effects Then(card)
+    /// returns resolve (card is null if the hand was empty). Like an Elm message tagger:
+    /// a function kept in data, called by the update once the choice is known.</summary>
+    public sealed record DiscardChosen(Func<Card?, ElmEffect[]> Then) : ElmEffect;
+
+    /// <summary>A reaction hit on the player of fixed damage (Block absorbs it, statuses do not change it).</summary>
+    public sealed record Thorns(int Damage) : ElmEffect;
 }
 
 /// <summary>
@@ -100,6 +108,8 @@ public static class GameplayElm
         public sealed record Targeting(int CardId) : Mode;         // an enemy is awaited for this card
         public sealed record Ended(bool Win, float Time) : Mode;   // end screen, waiting for a click
         public sealed record Leaving(bool Win, float Time) : Mode; // end screen fading out
+        /// <summary>A card's effect waits for a hand card: the script is suspended until the click.</summary>
+        public sealed record PickingDiscard(ElmEffect.DiscardChosen Effect, Who? Target) : Mode;
     }
 
     /// <summary>One step of the combat script: data, run by RunStep.</summary>
@@ -228,6 +238,9 @@ public static class GameplayElm
         (Mode.Targeting t, Msg.ClickedEnemy e) when m.IsAlive(new Who(e.Index)) => Play(m, t.CardId, new Who(e.Index)),
         (Mode.Targeting, Msg.Click or Msg.PressedCancel) => Out.Of(m with { Mode = new Mode.Choosing() }),
 
+        // No cancel here: any other message falls to the last arm and does nothing.
+        (Mode.PickingDiscard p, Msg.ClickedCard c) => DiscardPicked(m, p, c.Id),
+
         (Mode.Ended { Time: >= 1f } e, Msg.Click) => Out.Of((m with { Mode = new Mode.Leaving(e.Win, e.Time) })
             .Then(new Step.Emit(new Cmd.Fade(0, 1, 0.5f)), new Step.Pause(0.5f),
                   e.Win ? new Step.StartCombat() : new Step.StartRun())),
@@ -244,8 +257,9 @@ public static class GameplayElm
             Mode.Leaving l => m with { Mode = l with { Time = l.Time + dt } },
             _ => m,
         };
-        var result = Out.Of(m with { Wait = m.Wait - dt });
-        while (result.Model.Wait <= 0 && !result.Model.Script.IsEmpty)
+        // While a choice suspends the script, its timer does not run either.
+        var result = Out.Of(m with { Wait = m.Mode is Mode.PickingDiscard ? 0 : m.Wait - dt });
+        while (result.Model.Wait <= 0 && !result.Model.Script.IsEmpty && result.Model.Mode is not Mode.PickingDiscard)
         {
             var model = result.Model;
             var step = model.Script[0];
@@ -398,6 +412,18 @@ public static class GameplayElm
         ? Out.Of(m with { Playing = null, Discard = m.Discard.Add(card) }, new Cmd.PulseIt(Pulse.DiscardPile))
         : Out.Of(m);
 
+    /// <summary>The choice a card was waiting for: discard the card, resume the script with the card's continuation.</summary>
+    static Out DiscardPicked(Model m, Mode.PickingDiscard picking, int id)
+    {
+        var card = m.Hand.Find(c => c.Id == id);
+        if (card is null) return Out.Of(m);
+        var next = picking.Effect.Then(card.Card).Select(fx => (Step)new Step.Resolve(fx, Who.Player, picking.Target));
+        return Out.Of(
+            (m with { Hand = m.Hand.Remove(card), Discard = m.Discard.Add(card), Mode = new Mode.Busy() })
+                .Then([new Step.Pause(0.15f), .. next]),
+            new Cmd.PulseIt(Pulse.DiscardPile));
+    }
+
     static Out Undo(Model m) => m.UndoPoint is { } before
         ? Out.Of(before with { Mouse = m.Mouse })
         : Out.Of(m);
@@ -474,7 +500,9 @@ public static class GameplayElm
 
     static Out Resolve(Model m, ElmEffect effect, Who actor, Who? target)
     {
-        if (!m.IsAlive(actor)) return Out.Of(m); // from a dead enemy: skipped, no pause
+        // From a dead enemy: skipped, no pause. Thorns are the exception: the hit
+        // that kills a Bramble still pricks the player.
+        if (!m.IsAlive(actor) && effect is not ElmEffect.Thorns) return Out.Of(m);
         switch (effect)
         {
             case ElmEffect.Hit hit:
@@ -482,11 +510,15 @@ public static class GameplayElm
                 var (victims, m1) = Pick(m, hit.To, actor, target);
                 if (victims.Length == 0) return Out.Of(m);
                 var cmds = new List<Cmd>();
+                var reactions = new List<Step>();
                 if (actor.IsPlayer) cmds.Add(new Cmd.Lunge(Who.Player));
                 foreach (var v in victims)
                 {
                     (m1, var hurt) = Strike(m1, actor, v, hit.Damage);
                     cmds.Add(hurt);
+                    // A player hit on an enemy schedules that enemy's reactions (Thorns) right after this hit.
+                    if (actor.IsPlayer && !v.IsPlayer)
+                        reactions.AddRange(m1.Foes[v.Foe].Kind.ElmWhenHit.Select(fx => (Step)new Step.Resolve(fx, v, Who.Player)));
                 }
                 float pause = hit.To switch
                 {
@@ -494,8 +526,19 @@ public static class GameplayElm
                     ElmTo.RandomEnemy => 0.2f,
                     _ => actor.IsPlayer ? 0.25f : 0.3f,
                 };
-                return Out.Of(m1.Pause(pause), cmds);
+                return Out.Of(m1.Pause(pause).Then([.. reactions]), cmds);
             }
+            case ElmEffect.Thorns thorns:
+            {
+                var (m1, hurt) = Wound(m, Who.Player, thorns.Damage);
+                return Out.Of(m1.Pause(0.2f), hurt,
+                    new Cmd.Float(Anchor(m, Who.Player) - new Vector2(0, 30), "Thorns", new Color(150, 220, 120, 255)));
+            }
+            case ElmEffect.DiscardChosen choose:
+                // Nothing to choose: go on at once with no card. Else suspend the script on a choice.
+                return m.Hand.IsEmpty
+                    ? Out.Of(m.Then([.. choose.Then(null).Select(fx => (Step)new Step.Resolve(fx, actor, target))]))
+                    : Out.Of(m with { Mode = new Mode.PickingDiscard(choose, target) });
             case ElmEffect.Block block:
             {
                 var body = m.Body(actor);
@@ -558,8 +601,14 @@ public static class GameplayElm
     static (Model, Cmd) Strike(Model m, Who from, Who to, int baseDamage)
     {
         var a = m.Body(from);
+        int damage = Rules.Damage(baseDamage, a.Strength, a.Weak > 0, m.Body(to).Vulnerable > 0);
+        return Wound(m, to, damage);
+    }
+
+    /// <summary>Damage already computed lands on a fighter: Block absorbs first, the rest is lost HP.</summary>
+    static (Model, Cmd) Wound(Model m, Who to, int damage)
+    {
         var d = m.Body(to);
-        int damage = Rules.Damage(baseDamage, a.Strength, a.Weak > 0, d.Vulnerable > 0);
         int absorbed = Math.Min(d.Block, damage);
         int lost = Math.Min(d.Hp, damage - absorbed);
         return (m.WithBody(to, d with { Block = d.Block - absorbed, Hp = d.Hp - lost }), new Cmd.Hurt(to, lost, damage));
@@ -777,7 +826,7 @@ public static class GameplayElm
     static int RaisedIndex(Model m) => m.Mode switch
     {
         Mode.Targeting t => m.Hand.FindIndex(c => c.Id == t.CardId),
-        Mode.Choosing => Visuals.HandCardAt(m.Mouse, m.Hand.Count),
+        Mode.Choosing or Mode.PickingDiscard => Visuals.HandCardAt(m.Mouse, m.Hand.Count),
         _ => -1,
     };
 
@@ -790,6 +839,7 @@ public static class GameplayElm
         var m = model;
         bool choosing = m.Mode is Mode.Choosing;
         bool targeting = m.Mode is Mode.Targeting;
+        bool picking = m.Mode is Mode.PickingDiscard;
         int aimed = targeting ? FoeAt(m, m.Mouse) : -1;
 
         Visuals.BeginWorld(screenShake);
@@ -835,8 +885,8 @@ public static class GameplayElm
                 DrawCardOf(c, false);
         int raised = RaisedIndex(m);
         for (int i = 0; i < m.Hand.Count; i++)
-            if (i != raised) DrawCardOf(m.Hand[i], choosing && m.Hand[i].Card.Cost <= m.Energy);
-        if (raised >= 0) DrawCardOf(m.Hand[raised], targeting || m.Hand[raised].Card.Cost <= m.Energy);
+            if (i != raised) DrawCardOf(m.Hand[i], picking || (choosing && m.Hand[i].Card.Cost <= m.Energy));
+        if (raised >= 0) DrawCardOf(m.Hand[raised], targeting || picking || m.Hand[raised].Card.Cost <= m.Energy);
         if (m.Playing is { } playing) DrawCardOf(playing, true);
 
         if (targeting && raised >= 0)
@@ -851,6 +901,7 @@ public static class GameplayElm
 
         Visuals.BeginScreen();
         Visuals.DrawTopInfo(m.Combat, m.Turn, m.Deck.Count, targeting);
+        if (picking) Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
         Visuals.DrawDebugLine(DebugLine(m));
         Visuals.DrawBanner(bannerText, bannerT / bannerSeconds);
         if (m.Mode is Mode.Ended e) Visuals.DrawEndScreen(e.Win, e.Time);
@@ -867,11 +918,13 @@ public static class GameplayElm
             Mode.Targeting t => $"Targeting(card {t.CardId})",
             Mode.Ended e => e.Win ? "Ended(victory)" : "Ended(defeat)",
             Mode.Leaving => "Leaving",
+            Mode.PickingDiscard => "PickingDiscard (script suspended)",
             _ => m.Mode.GetType().Name,
         };
         string next = m.Script.IsEmpty ? "none" : m.Script[0] switch
         {
             Step.Pause p => $"Pause {p.Seconds:0.##}s",
+            Step.Resolve { Effect: ElmEffect.DiscardChosen } r => $"Resolve DiscardChosen by {r.Actor}",
             Step.Resolve r => $"Resolve {r.Effect} by {r.Actor}",
             Step.FoeActs f => $"FoeActs({f.Index})",
             Step.Emit e => $"Emit {e.Cmd.GetType().Name}",
