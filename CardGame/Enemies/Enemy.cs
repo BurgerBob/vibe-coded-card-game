@@ -62,6 +62,13 @@ public abstract class Enemy
     /// GameplayYield: each `yield return` is one effect (with its pause).</summary>
     public abstract System.Collections.IEnumerator IntentRoutine(GameplayYield.Foe self, Intent intent);
 
+    /// <summary>Reaction right after a player hit lands on this enemy (even a
+    /// killing or fully blocked hit). A coroutine: nothing by default.</summary>
+    public virtual System.Collections.IEnumerator HitReactionRoutine(GameplayYield.Foe self)
+    {
+        yield break;
+    }
+
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     /// <summary>StateStack: the effect states this enemy pushes, in order, to carry out its intent.</summary>
     public abstract StateStack.State[] StackIntent(StateStack.Foe self, Intent intent);

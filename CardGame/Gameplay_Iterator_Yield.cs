@@ -164,7 +164,7 @@ public static class GameplayYield
     }
 
     /// <summary>A value a routine hands back to its caller (iterators cannot return values).</summary>
-    sealed class Box<T> { public T Value = default!; }
+    public sealed class Box<T> { public T Value = default!; }
 
     // =====================================================================
     // Game state (plain fields; the routines below read and write them)
@@ -236,7 +236,7 @@ public static class GameplayYield
 
     static int combat, turn, energy;
     static CardView? playing, targeting;
-    static bool choosing, showEnd, won;
+    static bool choosing, pickingDiscard, showEnd, won;
     static int hovered = -1;
     static float energyPulse, drawPulse, discardPulse, screenShake, fade, endTime, bannerT;
     static string bannerText = "";
@@ -258,7 +258,7 @@ public static class GameplayYield
         undo.Clear();
         foes = new List<Foe>();
         playing = targeting = null;
-        choosing = showEnd = false;
+        choosing = pickingDiscard = showEnd = false;
         bannerRoutine = null;
         bannerT = 0;
         fade = 1;
@@ -528,9 +528,11 @@ public static class GameplayYield
         Lunge(Hero);
         Strike(Hero, target, damage);
         yield return Wait(pause);
+        yield return target.Kind.HitReactionRoutine(target); // e.g. Bramble's thorns
     }
 
-    /// <summary>The player hits every living enemy at once.</summary>
+    /// <summary>The player hits every living enemy at once, then each one
+    /// that was hit reacts, left to right.</summary>
     public static IEnumerator HitAll(int damage)
     {
         var targets = Living.ToList();
@@ -539,6 +541,37 @@ public static class GameplayYield
         foreach (var foe in targets)
             Strike(Hero, foe, damage);
         yield return Wait(0.3f);
+        foreach (var foe in targets)
+            yield return foe.Kind.HitReactionRoutine(foe);
+    }
+
+    /// <summary>A thorns hit on the player: Block absorbs it, statuses do not change it.</summary>
+    public static IEnumerator ThornsHit(int damage)
+    {
+        TakeDamage(Hero, damage);
+        FloatAt(Hero.Anchor + new Vector2(0, -120), "Thorns", new Color(200, 230, 140, 255), 26);
+        yield return Wait(0.2f);
+    }
+
+    /// <summary>Fling's choice: waits for a click on a hand card (no cancel),
+    /// which flies to the discard pile. Empty hand: nothing is chosen.</summary>
+    public static IEnumerator ChooseCardToDiscard(Box<Card?> result)
+    {
+        result.Value = null;
+        if (hand.Count == 0) yield break;
+        pickingDiscard = true;
+        try
+        {
+            int i;
+            while ((i = Input.LeftPressed ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1) < 0)
+                yield return null;
+            var cv = hand[i];
+            hand.RemoveAt(i);
+            FlyToDiscard(cv);
+            result.Value = cv.Card;
+        }
+        finally { pickingDiscard = false; }
+        yield return Wait(0.15f);
     }
 
     /// <summary>The player hits a living enemy picked at random now.</summary>
@@ -633,7 +666,12 @@ public static class GameplayYield
     /// <summary>One hit: damage after statuses, Block first, then HP; feedback.</summary>
     static void Strike(Fighter attacker, Fighter defender, int baseDamage)
     {
-        int damage = Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0);
+        TakeDamage(defender, Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0));
+    }
+
+    /// <summary>Damage already computed: Block first, then HP; hit feedback.</summary>
+    static void TakeDamage(Fighter defender, int damage)
+    {
         int absorbed = Math.Min(defender.Block, damage);
         defender.Block -= absorbed;
         int lost = Math.Min(defender.Hp, damage - absorbed);
@@ -742,7 +780,7 @@ public static class GameplayYield
             }
             screenShake = Visuals.Damp(screenShake, 0, 10, Dt);
 
-            hovered = choosing && targeting == null ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
+            hovered = (choosing && targeting == null) || pickingDiscard ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
             for (int i = 0; i < hand.Count; i++)
             {
                 var cv = hand[i];
@@ -843,6 +881,8 @@ public static class GameplayYield
             Visuals.DrawFloatingText(f.Pos - new Vector2(0, f.Age * 45), f.Text, f.Color, f.Size, f.Age);
 
         Visuals.DrawTopInfo(combat, turn, deck.Count, targeting != null);
+        if (pickingDiscard)
+            Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
         Visuals.DrawDebugLine("routine: " + main.Describe());
         Visuals.DrawBanner(bannerText, bannerT);
         if (showEnd)

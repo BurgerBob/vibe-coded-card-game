@@ -21,7 +21,14 @@ public class Fling : Card
     }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    // What the card does: a coroutine, one `yield return` per effect.
+    // The player's choice is just one more routine to wait for.
+    public override System.Collections.IEnumerator PlayRoutine(GameplayYield.Foe? target)
+    {
+        var discarded = new GameplayYield.Box<Card?>();
+        yield return GameplayYield.ChooseCardToDiscard(discarded);
+        yield return GameplayYield.Hit(target!, 5 * (discarded.Value?.Cost ?? 0));
+    }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)
