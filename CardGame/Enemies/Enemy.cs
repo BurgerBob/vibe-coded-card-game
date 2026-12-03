@@ -46,7 +46,9 @@ public abstract class Enemy
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    /// <summary>What the intent does when it executes, as a coroutine run by
+    /// GameplayYield: each `yield return` is one effect (with its pause).</summary>
+    public abstract System.Collections.IEnumerator IntentRoutine(GameplayYield.Foe self, Intent intent);
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)

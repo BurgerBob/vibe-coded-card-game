@@ -15,7 +15,12 @@ public class Volley : Card
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    // What the card does: a coroutine, one `yield return` per effect.
+    public override System.Collections.IEnumerator PlayRoutine(GameplayYield.Foe? target)
+    {
+        for (int i = 0; i < 3; i++)
+            yield return GameplayYield.HitRandom(3); // the enemy is picked when this hit starts
+    }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)

@@ -44,7 +44,10 @@ public abstract class Card
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    /// <summary>The card's effects, as a coroutine run by GameplayYield: each
+    /// `yield return` is one effect that resolves (with its pause) before the next.
+    /// target is the chosen enemy for Target == Enemy cards, else null.</summary>
+    public abstract System.Collections.IEnumerator PlayRoutine(GameplayYield.Foe? target);
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)
