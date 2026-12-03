@@ -15,7 +15,12 @@ public class TwinCut : Card
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    // What the card does: a coroutine, one `yield return` per effect.
+    public override System.Collections.IEnumerator PlayRoutine(GameplayYield.Foe? target)
+    {
+        yield return GameplayYield.Hit(target!, 5);
+        yield return GameplayYield.Hit(target!, 5);
+    }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)

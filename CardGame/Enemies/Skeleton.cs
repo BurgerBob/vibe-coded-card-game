@@ -49,7 +49,14 @@ public class Skeleton : Enemy
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    // What each intent does: a coroutine, one `yield return` per effect.
+    public override System.Collections.IEnumerator IntentRoutine(GameplayYield.Foe self, Intent intent)
+    {
+        if (intent.Kind == IntentKind.Defend)
+            yield return GameplayYield.GainBlock(self, intent.Value);
+        else
+            yield return GameplayYield.HitPlayer(self, intent.Value);
+    }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)

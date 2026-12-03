@@ -36,7 +36,13 @@ public class Slime : Enemy
     // (AwaitAsync: nothing yet)
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
-    // (IteratorYield: nothing yet)
+    // What each intent does: a coroutine, one `yield return` per effect.
+    public override System.Collections.IEnumerator IntentRoutine(GameplayYield.Foe self, Intent intent)
+    {
+        yield return GameplayYield.HitPlayer(self, intent.Value);
+        if (intent.Kind == IntentKind.AttackDebuff)
+            yield return GameplayYield.Apply(GameplayYield.Hero, StatusKind.Weak, 1, self);
+    }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
     // (StateStack: nothing yet)
