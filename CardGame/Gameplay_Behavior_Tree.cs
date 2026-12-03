@@ -351,10 +351,37 @@ public static class BT
     static bool TargetAlive() => G.Target is { Dead: false };
     static bool ActorAlive() => G.Actor is { Dead: false };
 
+    /// <summary>A player hit: like an effect, followed by the hit reactions of the
+    /// enemies it landed on (SPEC 11, Thorns), one after the other.</summary>
+    static Node PlayerHit(Func<bool> valid, Action hit, float pause) =>
+        Optional(Sequence(If(valid), Do(G.ClearHits), Do(hit), Wait(pause), HitReactions()));
+
+    /// <summary>Runs the reaction subtree (Enemy.BuildHitReactionTree) of each enemy
+    /// the last hit landed on, with that enemy on the blackboard as G.Reactor.</summary>
+    static Node HitReactions() =>
+        ForEach(() => G.LastHits.Where(f => f.ReactionTree != null), f => G.Reactor = f,
+                Subtree(() => G.Reactor!.ReactionTree!, () => $"{G.Reactor!.Kind.Name} reacts"));
+
     // Cards (the target is G.Target, null for untargeted cards)
-    public static Node Deal(int damage) => Effect(TargetAlive, () => G.PlayerHits(G.Target!, damage), 0.25f);
-    public static Node DealToAll(int damage) => Effect(G.AnyFoeAlive, () => G.PlayerHitsAll(damage), 0.3f);
-    public static Node DealToRandom(int damage) => Effect(G.AnyFoeAlive, () => G.PlayerHits(G.RandomLivingFoe(), damage), 0.2f);
+    public static Node Deal(int damage) => PlayerHit(TargetAlive, () => G.PlayerHits(G.Target!, damage), 0.25f);
+    public static Node DealToAll(int damage) => PlayerHit(G.AnyFoeAlive, () => G.PlayerHitsAll(damage), 0.3f);
+    public static Node DealToRandom(int damage) => PlayerHit(G.AnyFoeAlive, () => G.PlayerHits(G.RandomLivingFoe(), damage), 0.2f);
+
+    /// <summary>Fling: deal perCost x the cost of the card discarded by ChooseCardToDiscard (G.Flung).</summary>
+    public static Node DealPerFlungCost(int perCost) =>
+        PlayerHit(TargetAlive, () => G.PlayerHits(G.Target!, perCost * (G.Flung?.Cost ?? 0)), 0.25f);
+
+    /// <summary>A choice in the middle of a card: waits (no cancel) for a click on a
+    /// hand card, which is discarded and put on the blackboard (G.Flung). Empty hand:
+    /// nothing to choose, G.Flung stays null.</summary>
+    public static Node ChooseCardToDiscard() => Sequence(
+        Do(() => G.Flung = null),
+        Optional(Sequence(
+            If(() => G.HandCount > 0),
+            Do(() => G.ChoosingDiscard = true),
+            WaitUntil(G.ClickedCardToDiscard),
+            Do(G.DiscardChosen),
+            Wait(0.15f)))).Named("ChooseCardToDiscard");
     public static Node Apply(StatusKind status, int amount) => Effect(TargetAlive, () => G.FoeGains(G.Target!, status, amount), 0.15f);
     public static Node Block(int amount) => Effect(() => true, () => G.PlayerBlocks(amount), 0.15f);
     public static Node Gain(StatusKind status, int amount) => Effect(() => true, () => G.PlayerGains(status, amount), 0.15f);
@@ -378,6 +405,9 @@ public static class BT
     public static Node DefendSelf() => Effect(ActorAlive, () => G.FoeBlocks(G.Actor!, G.Actor!.Intent.Value), 0.25f);
     public static Node BuffAllEnemies() => Effect(ActorAlive, () => G.AllFoesGain(StatusKind.Strength, G.Actor!.Intent.Value), 0.3f);
     public static Node Shout(string text) => Effect(ActorAlive, () => G.FoeShouts(G.Actor!, text), 0.4f);
+
+    // Hit reactions (the reacting enemy is G.Reactor; it may have just died of the hit)
+    public static Node ThornsOnPlayer(int damage) => Effect(() => true, () => G.ThornsHitPlayer(G.Reactor!, damage), 0.2f);
 }
 
 /// <summary>BehaviorTree implementation of SPEC.md: the blackboard, the combat tree and the drawing.</summary>
@@ -392,6 +422,7 @@ public static class GameplayTree
     {
         public required Enemy Kind;
         public required BT.Node IntentTree;   // built once per enemy, see Enemy.BuildIntentTree
+        public BT.Node? ReactionTree;         // reaction to each player hit (Thorns), or null
         public Vector2 Home;
         public int Index, Hp, MaxHp, Block, Strength, Weak, Vulnerable, Turn;
         public Intent Intent;
@@ -438,6 +469,10 @@ public static class GameplayTree
     // Choices and the card being played
     internal static Foe? Target;          // target of the card being played
     internal static Foe? Actor;           // enemy acting now
+    internal static Foe? Reactor;         // enemy reacting to a hit now (Thorns)
+    internal static readonly List<Foe> LastHits = new(); // enemies the last player hit landed on
+    internal static Card? Flung;          // card discarded by Fling's choice
+    internal static bool ChoosingDiscard; // Fling waits for a hand card
     static CardView? picked;              // card clicked this choice
     static CardView? aiming;              // card waiting for a target
     static CardView? playing;             // card in the middle of the screen
@@ -590,7 +625,7 @@ public static class GameplayTree
             int max = Game.Rng.Next(kind.MinHp, kind.MaxHpRoll + 1);
             foes.Add(new Foe
             {
-                Kind = kind, IntentTree = kind.BuildIntentTree(), Home = homes[i], Index = i,
+                Kind = kind, IntentTree = kind.BuildIntentTree(), ReactionTree = kind.BuildHitReactionTree(), Home = homes[i], Index = i,
                 Hp = max, MaxHp = max, DisplayHp = max, Intent = kind.NextIntent(0, Game.Rng),
             });
         }
@@ -606,6 +641,7 @@ public static class GameplayTree
         won = hp > 0;
         awaitingChoice = false;
         aiming = picked = null;
+        ChoosingDiscard = false;
         if (playing != null) flying.Add(playing);
         playing = null;
         undo.Clear();
@@ -767,8 +803,11 @@ public static class GameplayTree
         return alive[rng.Next(alive.Count)];
     }
 
+    internal static void ClearHits() => LastHits.Clear();
+
     internal static void PlayerHits(Foe f, int baseDamage)
     {
+        LastHits.Add(f);
         int damage = Rules.Damage(baseDamage, strength, weak > 0, f.Vulnerable > 0);
         int absorbed = Math.Min(f.Block, damage);
         f.Block -= absorbed;
@@ -778,6 +817,39 @@ public static class GameplayTree
         Float(f.Home - new Vector2(0, 70), lost > 0 ? $"{lost}" : "Blocked", lost > 0 ? Color.White : new Color(140, 190, 255, 255), lost > 0 ? 40 : 28);
         screenShake = Math.Max(screenShake, damage >= 12 ? 12 : 5);
         playerLunge = 0.001f;
+    }
+
+    internal static void ThornsHitPlayer(Foe source, int damage)
+    {
+        int absorbed = Math.Min(block, damage);   // Block absorbs it; statuses do not change it
+        block -= absorbed;
+        int lost = Math.Min(hp, damage - absorbed);
+        hp -= lost;
+        playerFlash = 1; playerShake = 1;
+        Float(Visuals.PlayerHome - new Vector2(0, 90), lost > 0 ? $"{lost}" : "Blocked", lost > 0 ? new Color(255, 90, 80, 255) : new Color(140, 190, 255, 255), lost > 0 ? 40 : 28);
+        Float(Visuals.PlayerHome - new Vector2(0, 135), "Thorns", new Color(150, 220, 120, 255), 26);
+        screenShake = Math.Max(screenShake, 5);
+    }
+
+    internal static int HandCount => hand.Count;
+
+    internal static bool ClickedCardToDiscard()
+    {
+        if (!Input.LeftPressed) return false;
+        int i = Visuals.HandCardAt(Input.Mouse, hand.Count);
+        picked = i >= 0 ? hand[i] : null;
+        return picked != null;
+    }
+
+    internal static void DiscardChosen()
+    {
+        var v = picked!;
+        picked = null;
+        ChoosingDiscard = false;
+        hand.Remove(v);
+        discardPile.Add(v.Card);
+        flying.Add(v);
+        Flung = v.Card;
     }
 
     internal static void PlayerHitsAll(int baseDamage)
@@ -955,8 +1027,8 @@ public static class GameplayTree
 
         foreach (var v in flying) DrawCard(v, false);
         for (int i = 0; i < hand.Count; i++)
-            if (i != hovered && hand[i] != aiming) DrawCard(hand[i], awaitingChoice && aiming == null && hand[i].Card.Cost <= energy);
-        if (hovered >= 0 && hovered < hand.Count) DrawCard(hand[hovered], awaitingChoice && hand[hovered].Card.Cost <= energy);
+            if (i != hovered && hand[i] != aiming) DrawCard(hand[i], ChoosingDiscard || (awaitingChoice && aiming == null && hand[i].Card.Cost <= energy));
+        if (hovered >= 0 && hovered < hand.Count) DrawCard(hand[hovered], ChoosingDiscard || (awaitingChoice && hand[hovered].Card.Cost <= energy));
         if (aiming != null)
         {
             DrawCard(aiming, true);
@@ -967,6 +1039,8 @@ public static class GameplayTree
 
         foreach (var f in floaters) Visuals.DrawFloatingText(f.Pos, f.Text, f.Color, f.Size, f.Age);
         Visuals.DrawTopInfo(combat, turn, deck.Count, aiming != null);
+        if (ChoosingDiscard)
+            Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
         Visuals.DrawDebugLine("Tree: " + RunningPath(root));
         Visuals.DrawBanner(banner, bannerT / bannerLength);
         if (endScreen) Visuals.DrawEndScreen(won, endT);
