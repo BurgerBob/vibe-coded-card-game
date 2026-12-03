@@ -268,7 +268,17 @@ un rapport de comparaison dans `README.md`.
   l'arrêt : StateMachine (`46945e3`), BehaviorTree (`3008777`),
   IteratorYield (`71f6076`), tous avec le bonus annulation. AwaitAsync,
   StateStack et Elm encore en cours.
-- **Arrêt : limite d'usage atteinte.** Reste à faire : récupérer les trois
-  dernières versions, fusionner les six branches dans `main`, tester avec le
-  robot, ajouter les deux défis à `SPEC.md`, les faire relever, écrire le
-  rapport dans `README.md`.
+- Limite d'usage atteinte en cours de route, puis reprise : les sous-agents
+  AwaitAsync et Elm ont fini après la réinitialisation.
+- Les six versions fusionnées dans `main` sans conflit, 0 avertissement,
+  robot sans exception sur chacune.
+- Défi (`SPEC.md` section 11, branche `challenge` partie du squelette, sans
+  le code des autres styles) : carte **Fling** (choix d'une carte à défausser
+  en plein effet) et ennemi **Bramble** (épines). Relevé par chacun des six
+  sous-agents, en un commit chacun, puis fusionné.
+- Rapport de comparaison en anglais dans `README.md` : méthode, limites,
+  tableau (lignes, infrastructure, annulation, défi), constats et avis.
+  En bref : les styles où une carte est du code (async/await, yield) lisent
+  comme la spec et absorbent le défi le plus facilement ; Elm rend
+  l'annulation presque gratuite ; la machine à états, la pile et l'arbre
+  transforment les effets en données à interpréter.
