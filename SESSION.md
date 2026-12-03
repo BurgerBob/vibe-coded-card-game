@@ -64,3 +64,9 @@ puis F5.
 
 **Fait** : ce fichier, `SESSION.md`. La consigne est notée dans `AGENTS.md`
 pour qu'il soit tenu à jour à chaque échange.
+
+### 5. Question : « tu as commit et push ? »
+
+**Réponse** : oui. Le commit `e584edb` (prototype complet) est sur
+`origin/main` ; vérifié avec `git fetch` (branche locale à jour avec le
+dépôt distant).
