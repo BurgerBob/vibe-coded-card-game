@@ -87,3 +87,27 @@ dépôt distant).
 - Testé avec des captures automatiques (code temporaire, retiré) à 900×800
   et 1500×600 : mise à l'échelle correcte, survol d'une carte et du bouton
   « End Turn » au bon endroit.
+
+### 7. Demande : une variante async/await de Gameplay.cs (plan)
+
+> Fais une implémentation alternative de Gameplay.cs en utilisant à fond les
+> features de await et async. Mets ça dans Gameplay_Await_Async.cs ; je veux
+> pouvoir switcher d'implémentation facilement, mais les 2 doivent rester
+> compilées tout le temps. Quel serait ton plan ?
+
+**Réponse : un plan, pas encore de code.**
+- Ordonnanceur maison, sur un seul thread, avancé à chaque image
+  (`await NextFrame()`, `await Wait(s)`, `await Until(cond)`) ; jamais de
+  `Task.Delay` ni de thread.
+- La séquence de combat écrite comme du code linéaire (`RunAsync` →
+  `CombatAsync` → `PlayerTurnAsync` / `EnemyTurnAsync`) : la pile d'appels
+  remplace le gros enum.
+- Utilisés à fond : `Task.WhenAll` (animations en parallèle), `Task.WhenAny`
+  (entrée joueur), `TaskCompletionSource` (clics), `CancellationToken`
+  (annuler le ciblage, fin de combat), tweens `async`.
+- Partagé entre les deux versions : l'API des cartes et des ennemis (file
+  d'actions, `Time`, `Rng`) dans un fichier commun, et les fonctions de
+  dessin.
+- Choix de la version : une constante dans `Program.cs`, plus une touche
+  (F1) pour basculer en jeu. Pas de `#if` : les deux versions sont toujours
+  compilées.
