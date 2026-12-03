@@ -328,3 +328,24 @@ plutôt que d'écrire un jeu LÖVE à part.
   régions dans les fichiers C#.
 - Scripts copiés à côté de l'exe par le `.csproj` (F5 dans VS 2022 reste
   suffisant) ; une erreur Lua devient une exception C# (le robot la voit).
+
+### 16. Six implémentations en Lua (NLua), défi, rapport
+
+**Demande :** l'infrastructure avec NLua ; six agents en parallèle pour les
+implémentations Lua (coroutines, machine à états, pile d'états, arbre de
+comportement, passage de continuations, file de fermetures) ; le test et
+l'analyse, ajoutés à `README.md`.
+
+**Décisions (questions avant de commencer) :**
+- Défi en deux temps, comme en C# : d'abord `SPEC.md` sans la section 11,
+  puis Fling et Bramble en un commit mesuré.
+- La machine à états Lua suit la même contrainte que `Gameplay.cs`.
+- Les agents Lua ne lisent que la spec, l'API Lua et le code partagé (pas
+  les versions C#).
+- Bonus d'annulation demandé aussi.
+
+**Travail fait :**
+- Infrastructure : paquet NLua 1.7.9 ; `GameplayLua.cs` (passerelle et
+  table `game`) ; `CardGame/Lua/API.md` ; six squelettes ; F1 passe par les
+  douze versions, F2 recharge les scripts ; le robot marche aussi en Lua
+  (`CG_IMPL=LuaCoroutine`…), une erreur Lua donne sa trace dans `bot.log`.

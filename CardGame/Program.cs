@@ -11,6 +11,14 @@ using Raylib_cs;
 //   Implementation.StateStack    Gameplay_State_Stack.cs     (state stack)
 //   Implementation.BehaviorTree  Gameplay_Behavior_Tree.cs   (behavior tree)
 //   Implementation.Elm           Gameplay_Elm.cs             (Elm architecture)
+// and six in Lua (NLua), one folder each in Lua/ (see Lua/API.md):
+//   Implementation.LuaCoroutine     Lua/coroutine/      (coroutines)
+//   Implementation.LuaStateMachine  Lua/state_machine/  (state machine)
+//   Implementation.LuaStateStack    Lua/state_stack/    (state stack)
+//   Implementation.LuaBehaviorTree  Lua/behavior_tree/  (behavior tree)
+//   Implementation.LuaContinuations Lua/continuations/  (timers and callbacks)
+//   Implementation.LuaClosureQueue  Lua/closure_queue/  (queue of closures)
+// F2 reloads the Lua scripts from disk (new run).
 const Implementation StartWith = Implementation.StateMachine;
 
 // Test bot: with the environment variable CG_BOT=<seconds>, a bot clicks at
@@ -49,6 +57,10 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         InitGameplay();
     }
 
+    // F2: reload the Lua scripts (Lua implementations only)
+    if (Raylib.IsKeyPressed(KeyboardKey.F2) && LuaFolder(impl) != null)
+        InitGameplay();
+
     // F11: borderless fullscreen on / off
     if (Raylib.IsKeyPressed(KeyboardKey.F11))
         Raylib.ToggleBorderlessWindowed();
@@ -82,6 +94,7 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         case Implementation.StateStack: GameplayStateStack.Update(dt); break;
         case Implementation.BehaviorTree: GameplayTree.Update(dt); break;
         case Implementation.Elm: GameplayElm.Update(dt); break;
+        default: GameplayLua.Update(dt); break;
         }
 
         Raylib.BeginDrawing();
@@ -95,6 +108,7 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         case Implementation.StateStack: GameplayStateStack.Draw(); break;
         case Implementation.BehaviorTree: GameplayTree.Draw(); break;
         case Implementation.Elm: GameplayElm.Draw(); break;
+        default: GameplayLua.Draw(); break;
         }
         Visuals.BeginScreen();
         Visuals.DrawImplementationLabel(impl switch
@@ -105,6 +119,12 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         Implementation.StateStack => "state stack",
         Implementation.BehaviorTree => "behavior tree",
         Implementation.Elm => "Elm architecture",
+        Implementation.LuaCoroutine => "Lua: coroutines",
+        Implementation.LuaStateMachine => "Lua: state machine",
+        Implementation.LuaStateStack => "Lua: state stack",
+        Implementation.LuaBehaviorTree => "Lua: behavior tree",
+        Implementation.LuaContinuations => "Lua: continuations",
+        Implementation.LuaClosureQueue => "Lua: closure queue",
             _ => "",
         });
         Visuals.EndScreen();
@@ -142,8 +162,20 @@ void InitGameplay()
         case Implementation.StateStack: GameplayStateStack.Init(); break;
         case Implementation.BehaviorTree: GameplayTree.Init(); break;
         case Implementation.Elm: GameplayElm.Init(); break;
+        default: GameplayLua.Init(LuaFolder(impl)!); break;
     }
 }
+
+static string? LuaFolder(Implementation impl) => impl switch
+{
+    Implementation.LuaCoroutine => "coroutine",
+    Implementation.LuaStateMachine => "state_machine",
+    Implementation.LuaStateStack => "state_stack",
+    Implementation.LuaBehaviorTree => "behavior_tree",
+    Implementation.LuaContinuations => "continuations",
+    Implementation.LuaClosureQueue => "closure_queue",
+    _ => null,
+};
 
 // One random action every 0.25 s: click a hand card slot, an enemy, End
 // Turn, anywhere; right click; keys E, Escape, Z. The mouse stays where it
@@ -191,4 +223,8 @@ void BotInput()
     Input.Set(botMouse, left, right, key);
 }
 
-enum Implementation { StateMachine, AwaitAsync, IteratorYield, StateStack, BehaviorTree, Elm }
+enum Implementation
+{
+    StateMachine, AwaitAsync, IteratorYield, StateStack, BehaviorTree, Elm,
+    LuaCoroutine, LuaStateMachine, LuaStateStack, LuaBehaviorTree, LuaContinuations, LuaClosureQueue,
+}

@@ -11,7 +11,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="NLua" Version="1.7.9" />
     <PackageReference Include="Raylib-cs" Version="8.1.0" />
+  </ItemGroup>
+
+  <!-- Lua implementations: copied next to the executable -->
+  <ItemGroup>
+    <Content Include="Lua\**\*.lua;Lua\API.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

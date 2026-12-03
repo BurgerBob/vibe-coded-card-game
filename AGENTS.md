@@ -70,6 +70,20 @@ Slay the Spire).
 - **Robot de test** : `CG_BOT=<secondes>` (et `CG_IMPL=<nom>`) lance un
   robot qui clique au hasard, prend des captures et écrit `bot.log` dans le
   dossier courant (voir le haut de `Program.cs`).
+- **Six implémentations en Lua** (décidé le 2026-12-03), exécutées dans le
+  jeu C# avec **NLua** (Lua 5.4) et permutables avec F1 comme les autres :
+  `CardGame/Lua/<style>/main.lua` pour `coroutine`, `state_machine`,
+  `state_stack`, `behavior_tree`, `continuations` (minuteries et fonctions
+  de rappel), `closure_queue` (file de fermetures).
+  - `GameplayLua.cs` est la seule passerelle : il charge le script et lui
+    donne la table `game` (`LuaApi`), qui n'expose que le code partagé
+    neutre (règles, entrée, dessin, catalogue des cartes et ennemis), sans
+    logique de jeu. Documentation : `CardGame/Lua/API.md`.
+  - Chaque style n'a accès qu'à son dossier (`require`) ; ce que font les
+    cartes et les ennemis s'écrit dans ce dossier.
+  - `state_machine` suit la même contrainte que `Gameplay.cs` (un seul
+    ensemble d'états, variables à plat, un grand `if` / `elseif`).
+  - `F2` recharge les scripts Lua depuis le disque.
 
 ## Règles
 
