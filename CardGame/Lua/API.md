@@ -37,7 +37,7 @@ hand slots, enemy slots); colours are `r, g, b` (and `a`) from 0 to 255.
 | `game.player_home`, `game.draw_pile_pos`, `game.discard_pile_pos`, `game.play_pos`, `game.energy_pos` | `{x, y}` |
 | `game.end_turn_button` | `{x, y, w, h}` |
 | `game.cards` | array of `{id, name, cost, kind, target, description}`; `kind` is `"Attack"` or `"Skill"`, `target` is `"Enemy"` or `"None"` |
-| `game.enemies` | array of `{id, name, min_hp, max_hp, thorns}` (`thorns`: 0 except for the Bramble) |
+| `game.enemies` | array of `{id, name, min_hp, max_hp}` |
 
 What a card or an intent *does* is not in the catalog: each style writes it
 (SPEC.md sections 6 and 7), in its own folder.

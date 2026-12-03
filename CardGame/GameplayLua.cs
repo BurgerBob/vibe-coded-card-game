@@ -16,7 +16,7 @@ namespace CardGame;
 public static class GameplayLua
 {
     /// <summary>Fling and Bramble (SPEC.md section 11) are in the catalog given to Lua.</summary>
-    public const bool IncludeChallenge = true;
+    public const bool IncludeChallenge = false;
 
     static Lua? lua;
     static LuaFunction? update, draw;
@@ -126,7 +126,8 @@ static class LuaApi
         sb.AppendLine("}");
         sb.AppendLine("game.enemies = {");
         foreach (var e in enemies)
-            sb.AppendLine($"  {{name={Q(e.Name)}, min_hp={e.MinHp}, max_hp={e.MaxHpRoll}, thorns={(e is Bramble ? Bramble.Thorns : 0)}}},");
+            sb.AppendLine($"  {{name={Q(e.Name)}, min_hp={e.MinHp}, max_hp={e.MaxHpRoll}" +
+                          (GameplayLua.IncludeChallenge ? $", thorns={(e is Bramble ? Bramble.Thorns : 0)}" : "") + "},");
         sb.AppendLine("}");
         sb.AppendLine("for i, c in ipairs(game.cards) do c.id = i end");
         sb.AppendLine("for i, e in ipairs(game.enemies) do e.id = i end");
