@@ -501,10 +501,20 @@ namespace CardGame.StateStack
         readonly float pause;
         float t;
 
+        /// <summary>States the effect triggered (thorns...): they replace it once its pause is over.</summary>
+        readonly List<State> reactions = new();
+
         protected Effect(float pause) { this.pause = pause; }
 
         /// <summary>Does the effect. False: skipped (dead target or source), no pause.</summary>
         protected abstract bool Apply();
+
+        /// <summary>A player hit on an enemy, queuing the enemy's reaction states (Bramble's thorns).</summary>
+        protected void PlayerHits(Foe foe, int damage)
+        {
+            World.Strike(World.Player, foe, damage);
+            reactions.AddRange(foe.Kind.StackOnHit(foe));
+        }
 
         public override void Enter()
         {
@@ -516,7 +526,9 @@ namespace CardGame.StateStack
         public override void Update(float dt)
         {
             t += dt;
-            if (t >= pause) Machine.Pop();
+            if (t < pause) return;
+            Machine.Pop();
+            Machine.PushSequence(reactions); // they run before the next effect of the card
         }
     }
 
@@ -532,7 +544,7 @@ namespace CardGame.StateStack
         protected override bool Apply()
         {
             if (target.Dead) return false;
-            World.Strike(World.Player, target, damage);
+            PlayerHits(target, damage);
             return true;
         }
     }
@@ -546,7 +558,7 @@ namespace CardGame.StateStack
         protected override bool Apply()
         {
             var living = World.Foes.Where(f => !f.Dead).ToList();
-            foreach (var f in living) World.Strike(World.Player, f, damage);
+            foreach (var f in living) PlayerHits(f, damage);
             return living.Count > 0;
         }
     }
@@ -561,7 +573,7 @@ namespace CardGame.StateStack
         {
             var living = World.Foes.Where(f => !f.Dead).ToList();
             if (living.Count == 0) return false;
-            World.Strike(World.Player, living[World.Rng.Next(living.Count)], damage);
+            PlayerHits(living[World.Rng.Next(living.Count)], damage);
             return true;
         }
     }
@@ -733,6 +745,62 @@ namespace CardGame.StateStack
         }
     }
 
+    /// <summary>A reaction (Bramble): the player takes a fixed hit, Block absorbs it, no status changes it.
+    /// Not skipped when the source is dead: the hit that kills a Bramble still pricks.</summary>
+    public sealed class ThornsHit : Effect
+    {
+        readonly Foe source;
+        readonly int damage;
+        public ThornsHit(Foe source, int damage) : base(0.2f) { this.source = source; this.damage = damage; }
+        public override string Name => $"ThornsHit({source.Kind.Name}, {damage})";
+
+        protected override bool Apply()
+        {
+            World.Land(World.Player, damage);
+            World.Float(World.Player.TextPos - new Vector2(0, 40), "Thorns", new Color(150, 220, 110, 255));
+            return true;
+        }
+    }
+
+    // ---- A choice inside a card ----
+
+    /// <summary>
+    /// Pushed by a card among its effects (Fling): waits on top of PlayCard
+    /// for a click on a hand card, with no cancel. Then it replaces itself
+    /// with the states the card builds from the chosen card, so the rest of
+    /// the card's effects depend on the choice.
+    /// </summary>
+    public sealed class ChooseDiscard : State
+    {
+        readonly Func<Card?, IEnumerable<State>> then;
+
+        public ChooseDiscard(Func<Card?, IEnumerable<State>> then) { this.then = then; }
+
+        public override void Enter()
+        {
+            if (World.Hand.Count > 0) return;
+            Machine.Pop(); // nothing to choose
+            Machine.PushSequence(then(null));
+        }
+
+        public override void Update(float dt)
+        {
+            World.Discarding = true;
+            int i = Visuals.HandCardAt(Input.Mouse, World.Hand.Count);
+            World.Hovered = i;
+            if (!Input.LeftPressed || i < 0) return;
+
+            var chosen = World.Hand[i];
+            World.Hand.RemoveAt(i);
+            World.SendToDiscard(chosen);
+            Machine.Pop();
+            Machine.PushSequence(then(chosen.Card).Prepend(new Wait(0.15f, "Wait(discard)")));
+        }
+
+        public override void DrawOverHud() =>
+            Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
+    }
+
     // =====================================================================
     // The world: combat data shared by the states, and its animations
     // =====================================================================
@@ -810,7 +878,7 @@ namespace CardGame.StateStack
         static float bannerT = -1, bannerLength = 1;
 
         // Hints the top state sets each frame for the drawing.
-        public static bool ChoiceOpen, Targeting;
+        public static bool ChoiceOpen, Targeting, Discarding;
         public static int Hovered = -1, Raised = -1;
         public static Foe? Aimed;
 
@@ -852,7 +920,7 @@ namespace CardGame.StateStack
 
         public static void BeginFrame()
         {
-            ChoiceOpen = Targeting = false;
+            ChoiceOpen = Targeting = Discarding = false;
             Hovered = Raised = -1;
             Aimed = null;
         }
@@ -933,7 +1001,13 @@ namespace CardGame.StateStack
         /// <summary>One hit: damage with Rules.Damage, Block first, then HP, with its feedback.</summary>
         public static void Strike(Fighter attacker, Fighter defender, int baseDamage)
         {
-            int damage = Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0);
+            if (attacker is Player) attacker.StartLunge();
+            Land(defender, Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0));
+        }
+
+        /// <summary>A hit of exactly this damage (no Strength / Weak / Vulnerable): Block first, then HP, with its feedback.</summary>
+        public static void Land(Fighter defender, int damage)
+        {
             int absorbed = Math.Min(defender.Block, damage);
             defender.Block -= absorbed;
             int lost = Math.Min(defender.Hp, damage - absorbed);
@@ -941,7 +1015,6 @@ namespace CardGame.StateStack
 
             defender.Flash = 1;
             defender.HitShake = 1;
-            if (attacker is Player) attacker.StartLunge();
             Float(defender.TextPos, lost > 0 ? lost.ToString() : "Blocked", lost > 0 ? new Color(255, 230, 120, 255) : new Color(150, 190, 255, 255), lost > 0 ? 40 : 30);
             ScreenShake = Math.Max(ScreenShake, lost >= 10 ? 12 : lost > 0 ? 6 : 3);
         }
@@ -1151,7 +1224,7 @@ namespace CardGame.StateStack
         static void DrawHandCard(int i)
         {
             var c = World.Hand[i];
-            bool glow = (World.ChoiceOpen && c.Card.Cost <= World.Player.Energy) || i == World.Raised;
+            bool glow = (World.ChoiceOpen && c.Card.Cost <= World.Player.Energy) || i == World.Raised || World.Discarding;
             Visuals.DrawCard(c.Card, c.Pos, c.Rot, c.Scale, c.Shake, 1, glow, World.Player.Energy);
         }
 
