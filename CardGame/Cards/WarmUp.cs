@@ -12,7 +12,10 @@ public class WarmUp : Card
     public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Strength(2) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.GainStrength(2);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What the card does: a coroutine, one `yield return` per effect.

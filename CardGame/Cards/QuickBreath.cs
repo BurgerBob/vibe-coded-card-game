@@ -12,7 +12,11 @@ public class QuickBreath : Card
     public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Energy(1), Gameplay.Op.Draw() };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.GainEnergy(1);
+        await fx.Draw();
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What the card does: a coroutine, one `yield return` per effect.

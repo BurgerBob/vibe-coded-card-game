@@ -13,7 +13,11 @@ public class Volley : Card
         new[] { Gameplay.Op.DealRandom(3), Gameplay.Op.DealRandom(3), Gameplay.Op.DealRandom(3) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        for (int i = 0; i < 3; i++)
+            await fx.DealRandom(3);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What the card does: a coroutine, one `yield return` per effect.

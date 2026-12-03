@@ -43,7 +43,10 @@ public abstract class Card
     public abstract Gameplay.Op[] FsmEffects { get; }
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    /// <summary>AwaitAsync: what the card does, as an async method that reads like its text.
+    /// Each fx call resolves one effect, with its feedback and pause; the combat's
+    /// CancellationToken (inside fx) stops the card as soon as the combat ends.</summary>
+    public abstract Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target);
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     /// <summary>The card's effects, as a coroutine run by GameplayYield: each

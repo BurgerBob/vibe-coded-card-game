@@ -12,7 +12,10 @@ public class HeavyBlow : Card
     public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(14) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.Deal(target, 14);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What the card does: a coroutine, one `yield return` per effect.

@@ -45,7 +45,13 @@ public class Brute : Enemy
         : new[] { Gameplay.Op.HitPlayer(intent.Value) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        if (intent.Kind == IntentKind.Charge)
+            await fx.Shout("Grrr...");
+        else
+            await fx.HitPlayer(intent.Value);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What each intent does: a coroutine, one `yield return` per effect.

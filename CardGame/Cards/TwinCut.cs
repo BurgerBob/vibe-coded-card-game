@@ -12,7 +12,11 @@ public class TwinCut : Card
     public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(5), Gameplay.Op.Deal(5) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.Deal(target, 5);
+        await fx.Deal(target, 5);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What the card does: a coroutine, one `yield return` per effect.

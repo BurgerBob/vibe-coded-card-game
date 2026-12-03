@@ -33,7 +33,13 @@ public class Slime : Enemy
         : new[] { Gameplay.Op.HitPlayer(intent.Value) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        // AttackDebuff: a sticky hit, then Weak. Attack: a plain hit.
+        await fx.HitPlayer(intent.Value);
+        if (intent.Kind == IntentKind.AttackDebuff)
+            await fx.WeakenPlayer(1);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // What each intent does: a coroutine, one `yield return` per effect.
