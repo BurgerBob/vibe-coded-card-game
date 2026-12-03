@@ -45,7 +45,19 @@ public class Bramble : Enemy
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        if (intent.Kind == IntentKind.Defend)
+            await fx.Defend(intent.Value);
+        else
+            await fx.HitPlayer(intent.Value);
+    }
+
+    // Thorns: pricks the player back after each of their hits.
+    public override async Task OnPlayerHitAsync(GameplayAsync.IntentFx fx)
+    {
+        await fx.Thorns(Thorns);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

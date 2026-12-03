@@ -13,7 +13,12 @@ public class Fling : Card
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        // The player's choice is just another awaited effect.
+        Card? discarded = await fx.ChooseAndDiscard();
+        await fx.Deal(target, 5 * (discarded?.Cost ?? 0));
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)
