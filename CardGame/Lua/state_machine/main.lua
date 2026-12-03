@@ -17,6 +17,7 @@ local PLAYER_TURN_START = "PLAYER_TURN_START" -- instant: Block 0, Energy, banne
 local PLAYER_BANNER     = "PLAYER_BANNER"     -- pause before drawing
 local PLAYER_DRAW       = "PLAYER_DRAW"       -- draws the hand, one by one
 local CHOOSE            = "CHOOSE"            -- waits for a card or End Turn
+local CARD_CHOICE       = "CARD_CHOICE"       -- a card effect waits for a hand card (Fling)
 local TARGETING         = "TARGETING"         -- a card waits for its enemy
 local CARD_TO_CENTER    = "CARD_TO_CENTER"    -- the played card is shown
 local CARD_EFFECTS_RUN  = "CARD_EFFECTS"      -- the card's effects, one by one
@@ -55,6 +56,8 @@ local hovered, selected, aimed = nil, nil, nil -- hand index, hand index, enemy 
 local button_hovered = false
 local played = nil                   -- card in the middle: { card, x, y, rot, scale }
 local effects, effect_i = {}, 1      -- effect list being resolved, next index
+local reaction_at = 1                -- where a reaction (thorns) goes in `effects`
+local chosen_cost = 0                -- cost of the card picked in CARD_CHOICE
 local effect_source, effect_target = 0, nil -- 0 = player, else enemy index; enemy index
 local actor = 0                      -- enemy acting in the enemy turn
 local draws_left = 0
@@ -174,16 +177,24 @@ local function hit_enemy(e, base)
   add_shake(lost)
   player_lunge = 0.001
   if e.hp <= 0 then e.dead = true end
+  if e.thorns > 0 then -- reaction: resolves right after the current effect
+    table.insert(effects, reaction_at, { "thorns", e.thorns })
+    reaction_at = reaction_at + 1
+  end
 end
 
-local function hit_player(e, base)
-  local dmg = game.damage(base, e.strength, e.weak > 0, vulnerable > 0)
+-- Damage already computed: Block absorbs it, the rest is lost.
+local function damage_player(dmg)
   local absorbed = math.min(block, dmg)
   local lost = math.min(hp, dmg - absorbed)
   block, hp = block - absorbed, hp - lost
   player_flash, player_shake = 1, 1
   player_float(lost > 0 and tostring(lost) or "Blocked", 255, 90, 80)
   add_shake(lost)
+end
+
+local function hit_player(e, base)
+  damage_player(game.damage(base, e.strength, e.weak > 0, vulnerable > 0))
 end
 
 local function random_living_enemy()
@@ -214,7 +225,7 @@ local function intent_effects(e)
 end
 
 -- Effects aimed at the card's target: skipped once that enemy is dead.
-local AIMED_AT_TARGET = { deal = true, vulnerable = true, weak = true }
+local AIMED_AT_TARGET = { deal = true, deal_chosen = true, vulnerable = true, weak = true }
 
 -- Resolves one effect of `effects`; returns its pause, or nil when skipped.
 local function run_effect(fx)
@@ -236,6 +247,18 @@ local function run_effect(fx)
     local e = random_living_enemy()
     if not e then return nil end
     hit_enemy(e, n)
+    return 0.2
+  elseif op == "choose_discard" then
+    chosen_cost = 0
+    if #hand == 0 then return nil end
+    set_state(CARD_CHOICE) -- the choice is a state; the effects resume after it
+    return nil
+  elseif op == "deal_chosen" then
+    hit_enemy(target, n * chosen_cost)
+    return 0.25
+  elseif op == "thorns" then
+    damage_player(n)
+    player_float("Thorns", 120, 220, 110)
     return 0.2
   elseif op == "block" then
     block = block + n
@@ -291,12 +314,16 @@ local function run_effect(fx)
   error("unknown effect " .. tostring(op))
 end
 
--- Resolves effects while no pause is running; true once the list is done.
+-- Resolves effects while no pause is running and no effect changed the
+-- state; true once the list is done.
 local function step_effects()
-  while timer <= 0 do
+  local running = state
+  while timer <= 0 and state == running do
     if effect_i > #effects then return true end
-    local pause = run_effect(effects[effect_i])
+    local fx = effects[effect_i]
     effect_i = effect_i + 1
+    reaction_at = effect_i
+    local pause = run_effect(fx)
     if pause then timer = pause end
   end
   return false
@@ -334,7 +361,7 @@ local function play_card(i, target)
   energy = energy - card.cost
   energy_pulse = 1
   played = { card = c.card, x = c.x, y = c.y, rot = c.rot, scale = c.scale }
-  effects, effect_i = CARD_EFFECTS[card.name], 1
+  effects, effect_i = copy(CARD_EFFECTS[card.name]), 1 -- a copy: reactions get inserted
   effect_source, effect_target = 0, target
   selected, hovered = nil, nil
   set_state(CARD_TO_CENTER, 0.22)
@@ -479,7 +506,7 @@ function M.update(dt)
         id = kind.id, name = kind.name, x = homes[2 * i - 1], y = homes[2 * i],
         hp = mhp, max_hp = mhp, display_hp = mhp, block = 0, strength = 0, weak = 0, vulnerable = 0,
         turn = 0, intent_pop = 0, flash = 0, hit_shake = 0, lunge_t = 0,
-        spawn_t = 0, spawn_delay = (i - 1) * 0.2, dropping = false, death_t = 0, dead = false,
+        thorns = kind.thorns, spawn_t = 0, spawn_delay = (i - 1) * 0.2, dropping = false, death_t = 0, dead = false,
       }
       roll_intent(e)
       enemies[i] = e
@@ -573,6 +600,16 @@ function M.update(dt)
       set_state(CHOOSE)
     end
 
+  elseif state == CARD_CHOICE then -- no cancel: only a click on a hand card counts
+    hovered = game.hand_card_at(mx, my, #hand)
+    if click and hovered then
+      local c = table.remove(hand, hovered)
+      chosen_cost = CARD[c.card].cost
+      send_to_discard(c.card, c.x, c.y, c.rot, c.scale)
+      hovered = nil
+      set_state(CARD_EFFECTS_RUN, 0.15)
+    end
+
   elseif state == DISCARD_HAND then
     if timer <= 0 then
       if #hand == 0 then
@@ -650,6 +687,8 @@ local function debug_text()
     local who = effect_source > 0 and enemies[effect_source].name or CARD[played.card].name
     local fx = effects[effect_i - 1]
     s = s .. string.format("   %s  effect %d/%d %s", who, effect_i - 1, #effects, fx and fx[1] or "")
+  elseif state == CARD_CHOICE then
+    s = s .. "   " .. CARD[played.card].name .. " waits for a card to discard"
   elseif state == ENEMY_LUNGE then
     s = s .. "   enemy " .. actor .. " " .. enemies[actor].name
   end
@@ -659,7 +698,7 @@ end
 
 local function draw_hand_card(i)
   local c = hand[i]
-  local glow = (state == CHOOSE and affordable(i)) or i == selected
+  local glow = (state == CHOOSE and affordable(i)) or state == CARD_CHOICE or i == selected
   game.draw_card(c.card, c.x, c.y, c.rot, c.scale, c.shake, 1, glow, energy)
 end
 
@@ -719,6 +758,7 @@ function M.draw()
   game.begin_screen()
   game.draw_top_info(combat, turn, #deck, state == TARGETING)
   game.draw_debug_line(debug_text())
+  if state == CARD_CHOICE then game.draw_text("Choose a card to discard", 640, 470, 22, 230, 220, 230, 255) end
   if banner_text then game.draw_banner(banner_text, banner_t / banner_life) end
   if state == COMBAT_OVER or state == FADE_OUT then game.draw_end_screen(win, end_t) end
   game.draw_fade(fade)

@@ -11,6 +11,9 @@
 --   draw N         draw N cards
 --   energy N       the player gains N Energy
 --   lose_hp N      the player loses N HP (Block does not absorb it)
+--   choose_discard the player picks a hand card and discards it (state CARD_CHOICE)
+--   deal_chosen N  hit the target for N x the cost of the card picked above
+-- A hit on an enemy with thorns inserts { "thorns", N } right after the current effect.
 return {
   ["Strike"]       = { { "deal", 6 } },
   ["Guard"]        = { { "block", 5 } },
@@ -27,4 +30,5 @@ return {
   ["Warm Up"]      = { { "strength", 2 } },
   ["Blood Price"]  = { { "lose_hp", 3 }, { "energy", 2 } },
   ["Volley"]       = { { "deal_random", 3 }, { "deal_random", 3 }, { "deal_random", 3 } },
+  ["Fling"]        = { { "choose_discard" }, { "deal_chosen", 5 } },
 }
