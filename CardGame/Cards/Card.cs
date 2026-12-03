@@ -52,7 +52,9 @@ public abstract class Card
     public abstract System.Collections.IEnumerator PlayRoutine(GameplayYield.Foe? target);
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    /// <summary>StateStack: the effect states this card pushes, in order, when it is played.
+    /// target: the chosen enemy (only for Target == Enemy).</summary>
+    public abstract StateStack.State[] StackEffects(StateStack.Foe? target);
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     /// <summary>BehaviorTree: what the card does, as a behavior subtree made of

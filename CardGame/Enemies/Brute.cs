@@ -58,7 +58,11 @@ public class Brute : Enemy
     }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackIntent(StateStack.Foe self, Intent intent) => intent.Kind switch
+    {
+        IntentKind.Charge => new StateStack.State[] { new StateStack.Shout(self, "Grrr...") },
+        _ => new StateStack.State[] { new StateStack.HitPlayer(self, intent.Value) },
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     public override BT.Node BuildIntentTree() => BT.Selector(

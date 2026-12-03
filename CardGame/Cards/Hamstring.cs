@@ -23,7 +23,11 @@ public class Hamstring : Card
     }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackEffects(StateStack.Foe? target) => new StateStack.State[]
+    {
+        new StateStack.HitEnemy(target!, 4),
+        new StateStack.DebuffEnemy(target!, StatusKind.Weak, 2),
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     public override BT.Node BuildEffectTree() =>

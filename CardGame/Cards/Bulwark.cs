@@ -22,7 +22,10 @@ public class Bulwark : Card
     }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackEffects(StateStack.Foe? target) => new StateStack.State[]
+    {
+        new StateStack.GainBlock(12),
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     public override BT.Node BuildEffectTree() => BT.Block(12);

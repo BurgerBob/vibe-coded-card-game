@@ -53,7 +53,8 @@ public abstract class Enemy
     public abstract System.Collections.IEnumerator IntentRoutine(GameplayYield.Foe self, Intent intent);
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    /// <summary>StateStack: the effect states this enemy pushes, in order, to carry out its intent.</summary>
+    public abstract StateStack.State[] StackIntent(StateStack.Foe self, Intent intent);
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     /// <summary>BehaviorTree: what this enemy's intents do, as a behavior subtree

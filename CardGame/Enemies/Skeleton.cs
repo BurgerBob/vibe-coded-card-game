@@ -59,7 +59,11 @@ public class Skeleton : Enemy
     }
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackIntent(StateStack.Foe self, Intent intent) => intent.Kind switch
+    {
+        IntentKind.Defend => new StateStack.State[] { new StateStack.EnemyBlock(self, intent.Value) },
+        _ => new StateStack.State[] { new StateStack.HitPlayer(self, intent.Value) },
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     public override BT.Node BuildIntentTree() => BT.Selector(
