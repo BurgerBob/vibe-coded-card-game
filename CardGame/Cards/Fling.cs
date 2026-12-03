@@ -44,5 +44,6 @@ public class Fling : Card
         BT.Sequence(BT.ChooseCardToDiscard(), BT.DealPerFlungCost(5));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [new ElmEffect.DiscardChosen(chosen => [new ElmEffect.Hit(5 * (chosen?.Cost ?? 0), ElmTo.Target)])];
 }
