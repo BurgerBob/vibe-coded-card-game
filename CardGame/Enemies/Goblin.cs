@@ -35,7 +35,8 @@ public class Goblin : Enemy
     }
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmIntentOps(Intent intent) =>
+        Enumerable.Repeat(Gameplay.Op.HitPlayer(intent.Value), intent.Hits).ToArray();
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

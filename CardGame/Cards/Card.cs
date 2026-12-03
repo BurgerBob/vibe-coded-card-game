@@ -38,7 +38,9 @@ public abstract class Card
     };
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    // The effects of the card, as data: a list of opcodes that the state
+    // machine resolves one by one in its CardEffect state.
+    public abstract Gameplay.Op[] FsmEffects { get; }
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

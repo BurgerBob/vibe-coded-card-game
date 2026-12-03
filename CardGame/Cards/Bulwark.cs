@@ -9,7 +9,7 @@ public class Bulwark : Card
     public override string Description => "Gain 12 Block.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Block(12) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

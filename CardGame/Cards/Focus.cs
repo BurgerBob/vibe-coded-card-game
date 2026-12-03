@@ -9,7 +9,7 @@ public class Focus : Card
     public override string Description => "Draw 2 cards.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Draw(), Gameplay.Op.Draw() };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

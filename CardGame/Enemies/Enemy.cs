@@ -40,7 +40,9 @@ public abstract class Enemy
     };
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    // What an intent does, as data: the opcodes the state machine resolves one
+    // by one in its EnemyEffect state, with this enemy as the source.
+    public abstract Gameplay.Op[] FsmIntentOps(Intent intent);
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

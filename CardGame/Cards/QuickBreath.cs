@@ -9,7 +9,7 @@ public class QuickBreath : Card
     public override string Description => "Gain 1 Energy. Draw 1 card.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Energy(1), Gameplay.Op.Draw() };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

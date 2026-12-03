@@ -9,7 +9,8 @@ public class Volley : Card
     public override string Description => "Deal 3 damage to a random enemy 3 times.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects =>
+        new[] { Gameplay.Op.DealRandom(3), Gameplay.Op.DealRandom(3), Gameplay.Op.DealRandom(3) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

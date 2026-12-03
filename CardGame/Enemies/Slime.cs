@@ -28,7 +28,9 @@ public class Slime : Enemy
     }
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmIntentOps(Intent intent) => intent.Kind == IntentKind.AttackDebuff
+        ? new[] { Gameplay.Op.HitPlayer(intent.Value), Gameplay.Op.WeakPlayer(1) }
+        : new[] { Gameplay.Op.HitPlayer(intent.Value) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)
