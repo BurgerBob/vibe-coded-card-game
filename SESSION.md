@@ -263,3 +263,12 @@ un rapport de comparaison dans `README.md`.
   qui dessine des valeurs ; cartes et ennemis réduits à ce qu'ils sont,
   avec une région vide par style ; intentions d'ennemis en fonctions pures.
 - Six squelettes vides, et un robot de test dans `Program.cs` (`CG_BOT`).
+- Six sous-agents lancés, chacun dans son worktree (`.claude/worktrees/`,
+  une branche `worktree-agent-…` par version). Terminés au moment de
+  l'arrêt : StateMachine (`46945e3`), BehaviorTree (`3008777`),
+  IteratorYield (`71f6076`), tous avec le bonus annulation. AwaitAsync,
+  StateStack et Elm encore en cours.
+- **Arrêt : limite d'usage atteinte.** Reste à faire : récupérer les trois
+  dernières versions, fusionner les six branches dans `main`, tester avec le
+  robot, ajouter les deux défis à `SPEC.md`, les faire relever, écrire le
+  rapport dans `README.md`.
