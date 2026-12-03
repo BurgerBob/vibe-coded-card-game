@@ -218,3 +218,19 @@ dépôt distant).
 - Testé avec un robot joueur temporaire (retiré) sur les trois nouvelles
   versions : combats gagnés, défaite, nouvelle partie, annulation. Aucune
   exception, aucun avertissement.
+
+### 12. Question : comparer les six versions est-il biaisé par Gameplay.cs ?
+
+**Réponse : oui, en partie.** Les autres versions sont des traductions de la
+première, pas des conceptions libres :
+- même découpage en phases et mêmes délais fixes ;
+- API partagée pensée pour une machine à états (file `Game.Actions`
+  interprétée, `ExecuteAction` qui renvoie un délai), alors qu'en
+  async / yield une carte serait plutôt elle-même une routine ;
+- animations par amortissement à chaque image, variables à plat ;
+- cartes et ennemis mutables (qui alourdissent la version Elm) ;
+- règles (`ExecuteAction`, dégâts) copiées dans chaque fichier.
+Pistes pour réduire le biais : une spécification indépendante du code, une
+version « idiomatique » par style, et surtout un même défi pour toutes
+(ex. une carte qui demande un choix au joueur en cours d'effet), en
+comptant ce qu'il faut modifier.
