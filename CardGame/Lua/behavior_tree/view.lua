@@ -22,9 +22,9 @@ local function animate_fighter(f, dt)
   end
 end
 
--- The hand card under the mouse, while a choice is awaited.
+-- The hand card under the mouse, while a choice (or Fling's choice) is awaited.
 local function hovered(bb)
-  if not bb.ui.awaiting then return nil end
+  if not (bb.ui.awaiting or bb.ui.discarding) then return nil end
   return game.hand_card_at(bb.input.x, bb.input.y, #bb.S.hand)
 end
 
@@ -186,6 +186,7 @@ function V.draw(bb, where)
 
   game.begin_screen()
   game.draw_top_info(S.combat, S.turn, #S.deck, ui.targeting ~= nil)
+  if ui.discarding then game.draw_text("Choose a card to discard", 640, 470, 20, 230, 220, 230, 255) end
   game.draw_debug_line("BT: " .. (where or "-"))
   if view.banner then game.draw_banner(view.banner.text, view.banner.t / view.banner.life) end
   if view.end_screen then game.draw_end_screen(view.end_screen.win, view.end_screen.t) end

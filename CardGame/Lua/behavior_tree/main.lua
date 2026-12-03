@@ -21,7 +21,7 @@ local M = {}
 local bb, runner
 
 function M.init()
-  bb = { S = W.new_run(math.random(1, 1 << 31)), view = V.new(), undo = {}, ui = {}, dt = 0 }
+  bb = { S = W.new_run(math.random(1, 1 << 31)), view = V.new(), undo = {}, reactions = {}, ui = {}, dt = 0 }
   runner = bt.runner(root)
 end
 

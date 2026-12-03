@@ -129,7 +129,7 @@ local player_turn = bt.seq{ name = "Player turn",
   bt.repeat_until(function(bb) return bb.turn_over end, choice, "Choices"),
   bt.act("End", W.end_player_turn),
   bt.repeat_until(function(bb) return #bb.S.hand == 0 end,
-    bt.seq{ name = "Discard hand", bt.act(nil, W.discard_rightmost), bt.wait(0.06) }),
+    bt.seq{ name = "Discard hand", bt.act(nil, W.discard_from_hand), bt.wait(0.06) }),
 }
 
 local enemy_turn = bt.seq{ name = "Enemy turn",

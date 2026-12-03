@@ -93,13 +93,14 @@ function W.start_combat(bb)
     local hp = W.random_int(S, kind.min_hp, kind.max_hp)
     local e = { id = kind.id, name = kind.name, index = i, x = homes[2 * i - 1], y = homes[2 * i],
                 hp = hp, max_hp = hp, display_hp = hp, block = 0, strength = 0, weak = 0, vulnerable = 0,
-                turn = 0, dead = false, flash = 0, hit_shake = 0, lunge_t = 0, spawn_t = 0, death_t = 0,
+                thorns = kind.thorns, turn = 0, dead = false, flash = 0, hit_shake = 0, lunge_t = 0, spawn_t = 0, death_t = 0,
                 dropping = false, intent_pop = 0 }
     e.intent = W.roll_intent(S, e)
     S.enemies[i] = e
   end
   bb.undo = {}
   bb.view.cards = {}
+  bb.reactions = {}
 end
 
 function W.roll_intent(S, e)
@@ -173,9 +174,10 @@ function W.draw_card(bb)
   view.draw_pulse = 1
 end
 
-function W.discard_rightmost(bb)
+-- Hand card i (default: the rightmost) to the discard pile.
+function W.discard_from_hand(bb, i)
   local S = bb.S
-  S.discard[#S.discard + 1] = table.remove(S.hand)
+  S.discard[#S.discard + 1] = table.remove(S.hand, i)
 end
 
 -- Snapshot for undo, then pay and move the card to the middle.
@@ -209,9 +211,8 @@ end
 
 -- ---- Effects ---------------------------------------------------------------------------
 
--- One hit: Rules.Damage, Block first, then HP; feedback.
-function W.hit(bb, attacker, defender, base)
-  local dmg = game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0)
+-- Damage already computed: Block first, then HP; hit feedback.
+local function take_damage(bb, defender, dmg)
   local blocked = math.min(defender.block, dmg)
   defender.block = defender.block - blocked
   local lost = math.min(defender.hp, dmg - blocked)
@@ -224,8 +225,32 @@ function W.hit(bb, attacker, defender, base)
     W.float(bb, x, y - 60, "Blocked", 150, 190, 255, 28)
   end
   bb.view.shake = math.max(bb.view.shake, 3 + math.min(lost, 20) * 0.6)
-  if attacker.is_player then attacker.lunge_t = 0.01 end
   if not defender.is_player and defender.hp <= 0 then defender.dead = true end
+end
+
+-- One hit: Rules.Damage, then Block and HP. A player's hit on an enemy
+-- with thorns queues a reaction, run by the effect right after it.
+function W.hit(bb, attacker, defender, base)
+  take_damage(bb, defender, game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0))
+  if attacker.is_player then
+    attacker.lunge_t = 0.01
+    if defender.thorns > 0 then
+      bb.reactions[#bb.reactions + 1] = { kind = "thorns", enemy = defender.index, value = defender.thorns }
+    end
+  end
+end
+
+-- The queued reactions, emptied.
+function W.take_reactions(bb)
+  local list = bb.reactions
+  bb.reactions = {}
+  return list
+end
+
+-- Thorns: a plain hit on the player (no Strength, Weak or Vulnerable).
+function W.thorns(bb, n)
+  take_damage(bb, bb.S.player, n)
+  W.float(bb, game.player_home.x, game.player_home.y - 110, "Thorns", 120, 200, 90, 26)
 end
 
 function W.gain_block(bb, who, n)
