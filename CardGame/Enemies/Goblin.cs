@@ -1,0 +1,55 @@
+using System.Numerics;
+using Raylib_cs;
+
+namespace CardGame;
+
+/// <summary>Weak but steady attacker. Every third turn, stabs twice.</summary>
+public class Goblin : Enemy
+{
+    public override string Name => "Goblin";
+    public override int MinHp => 20;
+    public override int MaxHpRoll => 24;
+
+    public override void ChooseIntent(Random rng)
+    {
+        if (Turn % 3 == 2)
+        {
+            Intent = IntentKind.Attack;
+            IntentValue = 3;
+            IntentHits = 2;
+        }
+        else
+        {
+            Intent = IntentKind.Attack;
+            IntentValue = rng.Next(5, 8);
+            IntentHits = 1;
+        }
+    }
+
+    public override void ExecuteIntent()
+    {
+        for (int i = 0; i < IntentHits; i++)
+            Gameplay.EnemyAttack(this, IntentValue);
+    }
+
+    public override void DrawBody(Vector2 c)
+    {
+        var skin = Tint(new Color(110, 170, 70, 255));
+        var dark = Tint(new Color(60, 100, 40, 255));
+        // Ears
+        Raylib.DrawTriangle(new Vector2(c.X - 22, c.Y - 45), new Vector2(c.X - 55, c.Y - 60), new Vector2(c.X - 25, c.Y - 30), skin);
+        Raylib.DrawTriangle(new Vector2(c.X + 22, c.Y - 45), new Vector2(c.X + 25, c.Y - 30), new Vector2(c.X + 55, c.Y - 60), skin);
+        // Body and head
+        Raylib.DrawEllipse((int)c.X, (int)c.Y + 25, 34, 42, Tint(new Color(120, 80, 50, 255)));
+        Raylib.DrawCircleV(new Vector2(c.X, c.Y - 35), 28, skin);
+        // Eyes
+        Raylib.DrawCircleV(new Vector2(c.X - 10, c.Y - 38), 6, Tint(new Color(250, 220, 60, 255)));
+        Raylib.DrawCircleV(new Vector2(c.X + 10, c.Y - 38), 6, Tint(new Color(250, 220, 60, 255)));
+        Raylib.DrawCircleV(new Vector2(c.X - 11, c.Y - 38), 2.5f, Tint(Color.Black));
+        Raylib.DrawCircleV(new Vector2(c.X + 9, c.Y - 38), 2.5f, Tint(Color.Black));
+        Raylib.DrawLineEx(new Vector2(c.X - 10, c.Y - 22), new Vector2(c.X + 10, c.Y - 22), 3, dark);
+        // Dagger
+        Raylib.DrawLineEx(new Vector2(c.X - 35, c.Y + 20), new Vector2(c.X - 60, c.Y - 10), 5, Tint(new Color(200, 200, 210, 255)));
+        Raylib.DrawLineEx(new Vector2(c.X - 30, c.Y + 26), new Vector2(c.X - 38, c.Y + 16), 7, Tint(new Color(90, 60, 30, 255)));
+    }
+}

@@ -4,3 +4,9 @@
 # Secrets
 .env
 .env.*
+
+# Build .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user

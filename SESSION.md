@@ -1,0 +1,66 @@
+# Journal de session
+
+Résumé des échanges avec l'agent (Claude Code) : demandes et réponses.
+Mis à jour à chaque échange.
+
+## Session du 2026-12-02 : prototype de combat
+
+### 1. Demande : un proto de jeu à la Slay the Spire
+
+> Je voudrais que tu me codes un proto de jeu à la Slay the Spire, en C#.
+> L'API graphique n'a pas d'importance, va au plus simple. Pas besoin de
+> sons, par contre je veux des animations et des transitions. Pas besoin de
+> tout le jeu, juste la boucle de combat. Il y a une liste de cartes ; au
+> début de la partie un deck est tiré aléatoirement. Implémente 15 cartes
+> parmi les plus simples. 2-3 ennemis spawnent parmi 5 types d'ennemis
+> simples. Tout ce qui est la séquence de gameplay principale doit être dans
+> un fichier `gameplay.cs`, avec un gros enum « state » et toutes les
+> variables utilisées à plat à côté. Par contre, les cartes et les ennemis
+> sont tous définis dans leur fichier, avec une classe de base avec des
+> virtuelles. Fais-moi un plan.
+
+**Réponse : un plan.**
+- C# avec Raylib-cs (rendu en mode immédiat, sans assets).
+- `Gameplay.cs` : enum `State` (FadeIn, CombatIntro, PlayerTurnStart,
+  DrawingCards, PlayerIdle, Targeting, CardPlaying, ResolvingActions,
+  DiscardingHand, EnemyTurnStart, EnemyActing, EnemyTurnEnd, Victory,
+  Defeat, FadeOut), variables à plat, file d'actions.
+- 15 cartes (noms originaux, mécaniques classiques), 5 ennemis (Goblin,
+  Slime, Skeleton, Shaman, Brute), statuts Vulnérable, Faible et Force.
+- Liste des animations : fondus, bannières, cartes qui volent, flèche de
+  ciblage, coups avec tremblement, chiffres de dégâts, barres de PV
+  lissées.
+
+### 2. Précision : facile à compiler avec Visual Studio 2022
+
+> Je veux que le proto soit facile à compiler avec Visual 2022.
+
+**Réponse** : cible .NET 8 (LTS, géré par VS 2022), `CardGame.sln` au format
+classique, Raylib-cs par NuGet (DLL native incluse) : ouvrir la solution,
+puis F5.
+
+### 3. Demande : « ok, code-le »
+
+**Fait :**
+- `CardGame.sln` et `CardGame/CardGame.csproj` (.NET 8, Raylib-cs 8.1.0,
+  `RollForward=Major`).
+- `CardGame/Gameplay.cs` : toute la boucle de combat.
+- `CardGame/Cards/` : `Card.cs` et 15 cartes. `CardGame/Enemies/` :
+  `Enemy.cs` et 5 ennemis.
+- `Program.cs` : la fenêtre et la boucle principale.
+- Testé : compilation sans avertissement ; lancement avec captures d'écran
+  automatiques (code de test temporaire, retiré ensuite). Une carte est
+  jouée sur un ennemi, puis le tour ennemi passe (Shaman qui donne de la
+  Force, attaques). Correction : la main a été remontée, car les
+  descriptions des cartes sortaient de l'écran.
+- `AGENTS.md` (choix techniques, architecture imposée) et `README.md` mis à
+  jour.
+
+### 4. Demande : un journal de session
+
+> Tu mettras un résumé de cette session Claude (les prompts et les
+> réponses) dans un fichier à la racine du projet, et tu l'updateras au fur
+> et à mesure.
+
+**Fait** : ce fichier, `SESSION.md`. La consigne est notée dans `AGENTS.md`
+pour qu'il soit tenu à jour à chaque échange.
