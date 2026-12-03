@@ -4,7 +4,8 @@ An original card game, vibe coded with AI agents.
 
 Current state: a prototype of a deckbuilder combat loop (in the spirit of
 Slay the Spire), in C# with [Raylib-cs](https://github.com/raylib-cs/raylib-cs),
-written six times in six programming styles to compare them (report below).
+written six times in six programming styles to compare them, then six more
+times in Lua (report below).
 
 ## Build and run
 
@@ -24,7 +25,8 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
   from your hand; the **Bramble** hurts you back each time you hit it.
 - **End Turn** button or the `E` key ends your turn.
 - `Z` undoes the cards played this turn (every implementation).
-- `F1` goes to the next implementation (starts a new run). `F11` toggles
+- `F1` goes to the next implementation (starts a new run), through the six
+  C# ones then the six Lua ones. `F2` reloads the Lua scripts from disk. `F11` toggles
   borderless fullscreen; the window can be resized.
 - Win to fight the next combat with the same deck and HP; lose to start a
   new run.
@@ -46,6 +48,10 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
   file.
 - Test bot: `CG_BOT=<seconds> CG_IMPL=<style> dotnet CardGame/bin/Debug/net8.0/CardGame.dll`
   clicks at random, takes screenshots and writes `bot.log` (see `Program.cs`).
+- `CardGame/Lua/`: six more implementations in Lua 5.4, run inside the
+  game by [NLua](https://github.com/NLua/NLua). `GameplayLua.cs` loads
+  `Lua/<style>/main.lua` and gives it one table, `game`, with the same
+  neutral shared code (`Lua/API.md`). Each style has only its own folder.
 - `CardGame_Biased/`: the first six implementations, all translated from
   the state machine. Frozen; kept to show the bias.
 
@@ -218,3 +224,172 @@ and of care with fire-and-forget tasks.
 - The **behavior tree** is excellent for declarative effects and
   interruptions, poor for player input and for passing values; it fits AI
   better than game flow.
+
+## Lua: six more styles
+
+### Why Lua
+
+Lua has native **stackful** coroutines: a function called at any depth can
+yield, and it can return a value. That removes what made the C# coroutine
+styles awkward (a routine stack, a `Box<T>` for results, a scheduler that
+needs expertise), so "async/await" and "yield" become one style. Lua (and
+LÖVE) also have two idioms of their own worth comparing: **continuation
+passing** with timers and callbacks (`hump.timer`-style), and a **queue of
+closures** (an action queue, as in the biased first attempt and in Slay the
+Spire itself).
+
+### Method
+
+The same as for C#, so the two sets can be compared:
+
+- **Inside the same game.** The Lua versions run in the C# program with
+  NLua (Lua 5.4) and switch with `F1` like the others. `GameplayLua.cs` is
+  the only bridge: it loads `Lua/<style>/main.lua` (`init`, `update(dt)`,
+  `draw`) and gives it one table, `game`: thin wrappers over `Rules`,
+  `Input`, `Visuals` and the card / enemy catalog, numbers in and out, no
+  game logic (`Lua/API.md`). The test bot drives them unchanged; a Lua error
+  stops the bot with its traceback.
+- **Six independent authors** (the same model as for C#), in parallel, each
+  in its own worktree and its own folder. They read only `SPEC.md`,
+  `API.md` and the shared C# code: not the C# implementations, not each
+  other.
+- **The challenge in two steps, as before.** The authors started from a
+  branch where `SPEC.md` had no section 11 and the catalog had no Fling or
+  Bramble. Once their version worked, they merged a branch restoring both
+  and made the change in exactly one commit.
+- The Lua state machine has the same constraint as `Gameplay.cs` (one set
+  of states, flat variables, one big `if / elseif`). The other styles were
+  told what their mechanism is and to avoid the others' (no `coroutine`
+  outside the coroutine style, for instance).
+- Same checks: bot runs on several seeds, screenshots, victory / defeat /
+  undo with temporary forcing; then, after merging, every Lua version again
+  on two new seeds.
+
+### Results
+
+Line counts: the whole style folder, cards and intents included (the
+shared C# code is not counted), code only (no blank or comment lines).
+
+| | Coroutines | State machine | State stack | Behavior tree | Continuations | Closure queue |
+|---|---|---|---|---|---|---|
+| Files | 8 | 2 | 11 | 8 | 9 | 8 |
+| Code lines, first version | 706 | 637 | 788 | 828 | 721 | 708 |
+| Code lines, after the challenge | 747 | 674 | 845 | 879 | 761 | 743 |
+| Infrastructure built first | scheduler: `wait`, `run_until`, labels (~85 l.) | effect interpreter, animation pass (~150 l.) | stack and `State` base, leaf states (~140 l.) | node library and runner (~180 l.), effect builders (~70 l.) | timers, tweens, `each` / `all` (~65 l.) | action queue and builders (~80 l.) |
+| How a card is written | function; effects yield inside | opcode list | list of effect states | list of subtrees | function taking a `done` callback | function returning actions |
+| Undo | ~16 lines | ~35 lines | ~25 lines | ~15 lines | ~25 lines | ~30 lines |
+| First version: difficulty (1–5) | 3 | 2.5 | 3 | 3 | 3 | **2** |
+| Challenge: +/− lines | +58 / −9 | +53 / −9 | +96 / −12 | +93 / −23 | +84 / −34 | **+51 / −6** |
+| Challenge: difficulty (1–5) | **1.5** | 2 | 2 | 2 | 2 | **1.5** |
+| Challenge: restructuring | split damage out of the hit | copy the effect list, split the hit | one context per card, reactions on `Action` | effects take a value function, split the hit | helpers moved to a shared module | split the hit |
+
+Undo counts exclude each version's own seeded random generator and deep
+copy (about 10–25 lines, written by all six).
+
+Twin Cut ("Deal 5. Deal 5."):
+
+```lua
+-- Coroutines: E.deal yields for its pause
+["Twin Cut"] = function(target) E.deal(target, 5); E.deal(target, 5) end,
+-- State machine: opcodes, interpreted by the effect states
+["Twin Cut"] = { { "deal", 5 }, { "deal", 5 } },
+-- State stack: one Action state pushed per effect
+["Twin Cut"] = { E.deal(5), E.deal(5) },
+-- Behavior tree: subtrees in a sequence
+["Twin Cut"] = { E.deal(5), E.deal(5) },
+-- Continuations: "then" is a callback
+["Twin Cut"] = function(me, target, done)
+  A.hit(me, target, 5, function()
+    A.hit(me, target, 5, done) end)
+end,
+-- Closure queue: the actions to queue next
+["Twin Cut"] = function(fx, t) return { fx.deal(t, 5), fx.deal(t, 5) } end,
+```
+
+Fling (a choice in the middle of a card):
+
+```lua
+-- Coroutines: a plain return value, no Box
+local card = E.choose_discard()
+E.deal(target, card and 5 * state.card(card).cost or 0)
+-- Continuations: one more level of nesting per step
+A.choose_hand_card(function(card)
+  A.discard(card, function()
+    A.hit(me, target, card and 5 * S.card_info(card).cost or 0, done) end) end)
+-- Closure queue: the rest of the card is a function of the choice
+fx.discard_chosen(function(cost) return { fx.deal(t, 5 * cost) } end)
+-- State machine, state stack, behavior tree: a shared variable
+{ { "choose_discard" }, { "deal_chosen", 5 } }
+{ E.choose_discard, E.deal_chosen_cost(5) }
+{ E.discard_chosen(), E.deal(function(bb) return 5 * bb.flung_cost end) }
+```
+
+### Findings
+
+1. **Stackful coroutines deliver what C# needed two styles for.** Fling is
+   two lines with a return value, like async/await, and the runtime is 85
+   lines of plain Lua with nothing subtle in it (C# async needed a
+   `SynchronizationContext`). Ending a combat is "stop resuming the child
+   coroutine" (`run_until`). The challenge was among the two easiest.
+2. **The same trap as C# async.** Code between two yields always runs to
+   the end. In the coroutine version, the hit that kills the last enemy, if
+   it is a Bramble, still applies its thorns before the end check, so the
+   player can lose a combat they just won. The other five Lua authors, like
+   the six C# ones, decided victory comes first; the C# async author had to
+   add an explicit check for exactly this. Both readings fit the spec; the
+   difference shows where each style checks "is it over?".
+3. **The closure queue was the easiest to write and to change** (2/5, then
+   the smallest challenge diff). It is the action queue of the biased first
+   attempt, and it works well in Lua: a card returns the actions to run
+   next, the end of combat clears the queue, and the debug line simply
+   shows the next queued labels. Its costs: the flow is spread over what
+   gets queued where (`next` versus `push`); a click that ends one waiting
+   action must not be read again by the next one in the same frame; and
+   closures capture state, so undo is safe only because it happens when
+   the queue is empty.
+4. **Continuations are coroutines written by hand.** Each "then" is one
+   more nested function (Fling has three levels); every effect takes a
+   `done` and must *not* call it once the combat is over; nothing says
+   where the flow is, so the debug line needs labels set by hand. Fine for
+   a tween or a one-shot timer, heavy for a whole combat. It made the
+   largest challenge change (helpers had to move so effects could reach
+   them).
+5. **Code versus data matters less in Lua.** Table constructors and
+   closures make every style's cards one-liners (`cards.lua` is about 20
+   lines in every style; the C# per-style regions were 38–124 lines). What
+   still differs is where the *flow* lives: straight-line code (coroutines),
+   callbacks (continuations), a queue, states, or a tree.
+6. **Data styles keep their C# shape.** The state machine, the stack and
+   the tree again passed Fling's choice through a shared variable, and again
+   needed small restructurings for the thorns. The state machine under its
+   constraint was the shortest (20 states, "instant" states that do their
+   work and move on); the stack and the tree stayed the longest.
+7. **Lua is shorter, but not by much.** Against the C# versions of the same
+   style (main file plus card and enemy regions): state machine 674 versus
+   800 lines, coroutines 747 versus 840 (yield), state stack 845 versus
+   1089, behavior tree 879 versus 880.
+8. **Undo is cheap everywhere.** With all game state in plain tables, undo
+   is a deep copy before each card (15–35 lines). In C# only Elm had that
+   for free; in Lua every style does, provided it keeps visuals apart from
+   game data (two authors had to split them). All six wrote their own
+   seeded generator, because the state of `math.random` cannot be saved.
+9. **The bridge was not in the way.** About 100 calls into C# per frame,
+   no visible slowdown, the bot and `F1` work unchanged, and Lua errors come
+   back with a traceback. Two authors misread `{x, y}` in `API.md` as an
+   array (now fixed); one met Lua's rule that a call inside an argument
+   list keeps only its first result (`game.mouse()`).
+
+### Verdict (opinion)
+
+- In Lua, **coroutines** are the clear choice for this kind of game: the
+  readability of async/await without its runtime complexity. Decide early
+  where "is it over?" is checked.
+- The **closure queue** is a pragmatic runner-up: the easiest to write and
+  to extend, at the price of a flow you reconstruct from what is queued.
+- **Continuations** suit small timed effects, not a whole game flow.
+- The **state machine**, **state stack** and **behavior tree** behave as in
+  C#, slightly more compact.
+
+**Limits**, as for C#: one model, one attempt per style, the authors' own
+difficulty ratings, and no human has played the Lua versions side by side
+yet.

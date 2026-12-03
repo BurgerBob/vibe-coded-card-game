@@ -34,8 +34,8 @@ hand slots, enemy slots); colours are `r, g, b` (and `a`) from 0 to 255.
 | `game.screen_w`, `game.screen_h` | 1280, 720 (virtual resolution) |
 | `game.rules` | `{start_hp, deck_size, hand_size, max_hand, max_energy}` |
 | `game.card_w`, `game.card_h`, `game.hover_scale` | card size, hover scale |
-| `game.player_home`, `game.draw_pile_pos`, `game.discard_pile_pos`, `game.play_pos`, `game.energy_pos` | `{x, y}` |
-| `game.end_turn_button` | `{x, y, w, h}` |
+| `game.player_home`, `game.draw_pile_pos`, `game.discard_pile_pos`, `game.play_pos`, `game.energy_pos` | `{x = ..., y = ...}` (named fields: `p.x`, `p.y`) |
+| `game.end_turn_button` | `{x = ..., y = ..., w = ..., h = ...}` (named fields) |
 | `game.cards` | array of `{id, name, cost, kind, target, description}`; `kind` is `"Attack"` or `"Skill"`, `target` is `"Enemy"` or `"None"` |
 | `game.enemies` | array of `{id, name, min_hp, max_hp, thorns}` (`thorns`: 0 except for the Bramble) |
 
