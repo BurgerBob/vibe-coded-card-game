@@ -98,7 +98,7 @@ function C.start_combat()
   S.turn, S.undo, S.ghosts = 0, {}, {}
   local p = S.player
   p.block, p.strength, p.weak, p.vulnerable = 0, 0, 0, 0
-  S.max_energy, S.energy = rules.max_energy, 0
+  S.max_energy, S.energy = rules.max_energy, rules.max_energy
 
   S.draw, S.hand, S.discard = {}, {}, {}
   for i, ci in ipairs(S.deck) do S.draw[i] = { ci = ci, x = 0, y = 0, rot = 0, scale = 1, shake = 0 } end
