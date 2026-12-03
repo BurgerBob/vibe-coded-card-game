@@ -12,7 +12,11 @@ public class ShieldBash : Card
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.GainBlock(5);
+        await fx.Deal(target, 5);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

@@ -37,7 +37,13 @@ public class Shaman : Enemy
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        if (intent.Kind == IntentKind.Buff)
+            await fx.BuffAllies(intent.Value);
+        else
+            await fx.HitPlayer(intent.Value);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

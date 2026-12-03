@@ -38,7 +38,12 @@ public class Goblin : Enemy
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        // Attack (Value, Hits): stab Hits times
+        for (int i = 0; i < intent.Hits; i++)
+            await fx.HitPlayer(intent.Value);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

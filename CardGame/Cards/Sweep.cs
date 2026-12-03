@@ -12,7 +12,10 @@ public class Sweep : Card
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.DealAll(8);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

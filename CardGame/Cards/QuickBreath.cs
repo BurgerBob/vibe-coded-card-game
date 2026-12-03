@@ -12,7 +12,11 @@ public class QuickBreath : Card
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task PlayAsync(GameplayAsync.CardFx fx, GameplayAsync.Foe? target)
+    {
+        await fx.GainEnergy(1);
+        await fx.Draw();
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

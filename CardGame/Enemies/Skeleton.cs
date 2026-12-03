@@ -44,7 +44,13 @@ public class Skeleton : Enemy
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    public override async Task ActAsync(GameplayAsync.IntentFx fx, Intent intent)
+    {
+        if (intent.Kind == IntentKind.Defend)
+            await fx.Defend(intent.Value);
+        else
+            await fx.HitPlayer(intent.Value);
+    }
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)

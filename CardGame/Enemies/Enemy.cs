@@ -43,7 +43,9 @@ public abstract class Enemy
     // (StateMachine: nothing yet)
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
-    // (AwaitAsync: nothing yet)
+    /// <summary>AwaitAsync: what the intent does when it executes, as an async method.
+    /// fx acts on behalf of this enemy (fx.Self) and stops when the combat ends.</summary>
+    public abstract Task ActAsync(GameplayAsync.IntentFx fx, Intent intent);
 
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     // (IteratorYield: nothing yet)
