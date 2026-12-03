@@ -53,6 +53,10 @@ public abstract class Enemy
     /// fx acts on behalf of this enemy (fx.Self) and stops when the combat ends.</summary>
     public abstract Task ActAsync(GameplayAsync.IntentFx fx, Intent intent);
 
+    /// <summary>AwaitAsync: reaction awaited right after each player hit on this enemy
+    /// (even the one that kills it). Nothing by default.</summary>
+    public virtual Task OnPlayerHitAsync(GameplayAsync.IntentFx fx) => Task.CompletedTask;
+
     // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
     /// <summary>What the intent does when it executes, as a coroutine run by
     /// GameplayYield: each `yield return` is one effect (with its pause).</summary>

@@ -218,7 +218,7 @@ public static class GameplayAsync
     static readonly List<CardView> flying = new();
     static readonly List<FloatingText> texts = new();
     static CardView? playing, targeting;
-    static bool choosing;
+    static bool choosing, pickingDiscard; // pickingDiscard: Fling awaits a card of the hand
     static int combat, turn, energy, maxEnergy = Rules.MaxEnergy;
     static int turnSeed, playCount; // undo: the random draws of a card depend only on these
 
@@ -242,7 +242,7 @@ public static class GameplayAsync
         flying.Clear();
         texts.Clear();
         playing = targeting = null;
-        choosing = false;
+        choosing = pickingDiscard = false;
         fade = 1;
         banner = null;
         endScreen = null;
@@ -565,9 +565,12 @@ public static class GameplayAsync
     }
 
     /// <summary>One hit, with its feedback. Block absorbs first; may end the combat.</summary>
-    static void Hit(Fighter attacker, Fighter defender, int baseDamage)
+    static void Hit(Fighter attacker, Fighter defender, int baseDamage) =>
+        Damage(defender, Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0));
+
+    /// <summary>Damage already computed (a hit, or thorns which ignore statuses), with its feedback.</summary>
+    static void Damage(Fighter defender, int damage)
     {
-        int damage = Rules.Damage(baseDamage, attacker.Strength, attacker.Weak > 0, defender.Vulnerable > 0);
         int absorbed = Math.Min(defender.Block, damage);
         defender.Block -= absorbed;
         int lost = Math.Min(defender.Hp, damage - absorbed);
@@ -629,11 +632,23 @@ public static class GameplayAsync
 
         Task Pause(float seconds) => Seconds(seconds, ct);
 
+        /// <summary>
+        /// A player hit on a foe, then the foe's reaction to it (Bramble: thorns),
+        /// awaited right after the hit. If the hit just won the combat, the token
+        /// is already cancelled: the reaction is dropped.
+        /// </summary>
+        async Task HitFoe(Foe foe, int damage)
+        {
+            Hit(player, foe, damage);
+            ct.ThrowIfCancellationRequested();
+            await foe.Kind.OnPlayerHitAsync(new IntentFx(foe, ct));
+        }
+
         public async Task Deal(Foe? target, int damage)
         {
             if (target is not { Dead: false }) return; // aimed at a dead enemy: skipped, no pause
             PlayerSwing();
-            Hit(player, target, damage);
+            await HitFoe(target, damage);
             await Pause(0.25f);
         }
 
@@ -643,7 +658,7 @@ public static class GameplayAsync
             if (living.Count == 0) return;
             PlayerSwing();
             foreach (var foe in living)
-                Hit(player, foe, damage);
+                await HitFoe(foe, damage); // instant unless the foe reacts (thorns)
             await Pause(0.3f);
         }
 
@@ -652,8 +667,31 @@ public static class GameplayAsync
             var living = foes.Where(f => !f.Dead).ToList();
             if (living.Count == 0) return;
             PlayerSwing();
-            Hit(player, living[rng.Next(living.Count)], damage);
+            await HitFoe(living[rng.Next(living.Count)], damage);
             await Pause(0.2f);
+        }
+
+        /// <summary>
+        /// Fling: awaits the player's choice of a hand card (no cancel), discards it
+        /// and returns it; null if the hand is empty.
+        /// </summary>
+        public async Task<Card?> ChooseAndDiscard()
+        {
+            if (hand.Count == 0) return null;
+            Trace("Fling: await CardFx.ChooseAndDiscard (no cancel)");
+            pickingDiscard = true;
+            CardView view;
+            try
+            {
+                await Until(() => Input.LeftPressed && Visuals.HandCardAt(Input.Mouse, hand.Count) >= 0, ct);
+                view = hand[Visuals.HandCardAt(Input.Mouse, hand.Count)];
+            }
+            finally { pickingDiscard = false; }
+            hand.Remove(view);
+            discard.Add(view.Card);
+            Forget(FlyToDiscardAsync(view));
+            await Pause(0.15f);
+            return view.Card;
         }
 
         public async Task GainBlock(int amount)
@@ -713,6 +751,16 @@ public static class GameplayAsync
             if (Self.Dead) return; // coming from a dead enemy: skipped
             Hit(Self, player, damage);
             await Pause(0.3f);
+        }
+
+        /// <summary>A reaction hit on the player: Block absorbs it, statuses do not change it.
+        /// Not skipped when Self is dead (the hit that kills a Bramble still pricks).</summary>
+        public async Task Thorns(int damage)
+        {
+            Trace($"HitFoe: await {Self.Kind.Name}.OnPlayerHitAsync (thorns)");
+            Damage(player, damage);
+            Float(player.Center + new Vector2(0, -105), "Thorns", new Color(150, 220, 120, 255), 26);
+            await Pause(0.2f);
         }
 
         public async Task WeakenPlayer(int amount)
@@ -824,7 +872,7 @@ public static class GameplayAsync
         drawPulse = Decay(drawPulse, 4);
         discardPulse = Decay(discardPulse, 4);
 
-        int hovered = choosing ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
+        int hovered = choosing || pickingDiscard ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
         for (int i = 0; i < hand.Count; i++)
         {
             var v = hand[i];
@@ -881,7 +929,7 @@ public static class GameplayAsync
         Visuals.DrawEndTurnButton(choosing, choosing && Contains(Visuals.EndTurnButton, Input.Mouse), choosing && !canPlay);
 
         // Hand: raised cards (hovered, targeting) on top.
-        int hovered = choosing ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
+        int hovered = choosing || pickingDiscard ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
         for (int pass = 0; pass < 2; pass++)
             for (int i = 0; i < hand.Count; i++)
             {
@@ -906,6 +954,8 @@ public static class GameplayAsync
 
         Visuals.BeginScreen();
         Visuals.DrawTopInfo(combat, turn, deck.Count, targeting != null);
+        if (pickingDiscard)
+            Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
         Visuals.DrawDebugLine($"{where}   [{waiters.Count} pending awaits]");
         if (banner != null)
             Visuals.DrawBanner(banner, bannerT);
