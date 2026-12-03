@@ -21,7 +21,7 @@ public class TwinCut : Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildEffectTree() => BT.Sequence(BT.Deal(5), BT.Deal(5));
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

@@ -21,7 +21,8 @@ public class RingingBlow : Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildEffectTree() =>
+        BT.Sequence(BT.Deal(8), BT.Apply(StatusKind.Vulnerable, 2));
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

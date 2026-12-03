@@ -21,7 +21,7 @@ public class Sweep : Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildEffectTree() => BT.DealToAll(8);
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

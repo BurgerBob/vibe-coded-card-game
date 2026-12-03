@@ -50,7 +50,11 @@ public abstract class Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    /// <summary>BehaviorTree: what the card does, as a behavior subtree made of
+    /// the BT vocabulary (BT.Deal, BT.Block, BT.Draw...). Built once per card and
+    /// ticked by GameplayTree each time the card is played; its leaves read the
+    /// target from the blackboard, so the same subtree serves every play.</summary>
+    public abstract BT.Node BuildEffectTree();
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

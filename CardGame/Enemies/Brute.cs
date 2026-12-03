@@ -52,7 +52,9 @@ public class Brute : Enemy
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildIntentTree() => BT.Selector(
+        BT.Sequence(BT.IntentIs(IntentKind.Charge), BT.Shout("Grrr...")),
+        BT.Sequence(BT.IntentIs(IntentKind.Attack), BT.HitPlayer()));
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

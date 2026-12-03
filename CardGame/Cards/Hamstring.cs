@@ -21,7 +21,8 @@ public class Hamstring : Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildEffectTree() =>
+        BT.Sequence(BT.Deal(4), BT.Apply(StatusKind.Weak, 2));
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)
