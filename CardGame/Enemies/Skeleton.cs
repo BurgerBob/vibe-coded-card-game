@@ -41,7 +41,9 @@ public class Skeleton : Enemy
     }
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmIntentOps(Intent intent) => intent.Kind == IntentKind.Defend
+        ? new[] { Gameplay.Op.EnemyBlock(intent.Value) }
+        : new[] { Gameplay.Op.HitPlayer(intent.Value) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

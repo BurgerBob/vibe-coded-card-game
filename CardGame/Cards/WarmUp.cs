@@ -9,7 +9,7 @@ public class WarmUp : Card
     public override string Description => "Gain 2 Strength.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Strength(2) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

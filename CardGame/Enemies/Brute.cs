@@ -40,7 +40,9 @@ public class Brute : Enemy
     }
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmIntentOps(Intent intent) => intent.Kind == IntentKind.Charge
+        ? new[] { Gameplay.Op.Shout("Grrr...") }
+        : new[] { Gameplay.Op.HitPlayer(intent.Value) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

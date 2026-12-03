@@ -9,7 +9,7 @@ public class BloodPrice : Card
     public override string Description => "Lose 3 HP. Gain 2 Energy.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.LoseHp(3), Gameplay.Op.Energy(2) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

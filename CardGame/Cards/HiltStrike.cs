@@ -9,7 +9,7 @@ public class HiltStrike : Card
     public override string Description => "Deal 9 damage. Draw 1 card.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(9), Gameplay.Op.Draw() };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

@@ -9,7 +9,7 @@ public class TwinCut : Card
     public override string Description => "Deal 5 damage twice.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(5), Gameplay.Op.Deal(5) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

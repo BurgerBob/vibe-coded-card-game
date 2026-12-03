@@ -9,7 +9,7 @@ public class Hamstring : Card
     public override string Description => "Deal 4 damage. Apply 2 Weak.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(4), Gameplay.Op.Weak(2) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

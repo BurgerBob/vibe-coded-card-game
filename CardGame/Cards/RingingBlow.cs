@@ -9,7 +9,7 @@ public class RingingBlow : Card
     public override string Description => "Deal 8 damage. Apply 2 Vulnerable.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.Deal(8), Gameplay.Op.Vulnerable(2) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)
