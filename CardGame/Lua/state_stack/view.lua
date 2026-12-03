@@ -114,13 +114,17 @@ function V.draw_world(ui)
   local over_button = choosing and mx >= b.x and mx <= b.x + b.w and my >= b.y and my <= b.y + b.h
   game.draw_end_turn_button(choosing, over_button, choosing and not any_affordable())
 
+  -- Lit: affordable while a choice is awaited, any card while one must be chosen.
+  local function lit(c)
+    return ui.choosing_card or (choosing and W.card_by_id[c.id].cost <= S.energy)
+  end
   local raised = raised_index(ui)
   for i, c in ipairs(S.hand) do
-    if i ~= raised then draw_hand_card(c, choosing and W.card_by_id[c.id].cost <= S.energy) end
+    if i ~= raised then draw_hand_card(c, lit(c)) end
   end
   if raised and S.hand[raised] then
     local c = S.hand[raised]
-    draw_hand_card(c, ui.selected ~= nil or (choosing and W.card_by_id[c.id].cost <= S.energy))
+    draw_hand_card(c, ui.selected ~= nil or lit(c))
   end
   for _, f in ipairs(fx.fliers) do
     local t = game.ease_in_out(f.t)

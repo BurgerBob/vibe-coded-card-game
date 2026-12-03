@@ -75,6 +75,27 @@ function E.lose_hp(n)
   end)
 end
 
+-- A step that is a whole state, not a one-shot effect: the card pushes it as is.
+E.choose_discard = { label = "Choose a card to discard", state = require("choose").new }
+
+-- Deal mult x the cost of the card chosen earlier in the same card (0 if none).
+function E.deal_chosen_cost(mult)
+  return effect("Deal " .. mult .. " x its cost", function(ctx)
+    if ctx.target.dead then return nil end
+    W.hit(S.player, ctx.target, ctx.chosen and mult * ctx.chosen.cost or 0)
+    return 0.25
+  end)
+end
+
+-- Reaction of a Bramble hit by the player: it fires even if the hit killed it.
+function E.thorns(n)
+  return effect("Thorns " .. n, function()
+    W.take_damage(S.player, n)
+    W.float(game.player_home.x, game.player_home.y - 150, "Thorns", 120, 220, 110, 26)
+    return 0.2
+  end)
+end
+
 E.draw = effect("Draw 1", function()
   return W.draw_card() and 0.12 or nil
 end)

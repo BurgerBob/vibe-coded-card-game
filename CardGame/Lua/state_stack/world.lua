@@ -83,7 +83,7 @@ function W.new_combat()
     local kind = game.enemies[W.rand(#game.enemies)]
     local hp = kind.min_hp + W.rand(kind.max_hp - kind.min_hp + 1) - 1
     local e = fighter(hp, hp)
-    e.id, e.name, e.index = kind.id, kind.name, i
+    e.id, e.name, e.index, e.thorns = kind.id, kind.name, i, kind.thorns
     e.x, e.y = homes[2 * i - 1], homes[2 * i]
     e.turn, e.dead, e.death_t, e.spawn_t, e.spawn_delay, e.intent_pop = 0, false, 0, 0, nil, 0
     W.roll_intent(e)
@@ -133,9 +133,22 @@ function W.lunge(f) f.lunge_t = 0.001 end
 
 -- ---- Rule operations (each one is one effect of SPEC section 4) --------------
 
--- One hit: Rules.Damage, Block first, then HP.
+-- Reactions to the hits of the current effect (Brambles whose thorns fire):
+-- the Action state that ran the effect pushes them right after it.
+W.reactions = {}
+
+-- One hit: Rules.Damage, then the damage lands.
 function W.hit(attacker, defender, base)
   local dmg = game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0)
+  W.take_damage(defender, dmg)
+  if attacker == S.player then
+    W.lunge(S.player)
+    if defender.thorns > 0 then W.reactions[#W.reactions + 1] = defender end
+  end
+end
+
+-- Damage landing: Block first, then HP, with the hit feedback.
+function W.take_damage(defender, dmg)
   local absorbed = math.min(defender.block, dmg)
   defender.block = defender.block - absorbed
   local lost = math.min(defender.hp, dmg - absorbed)
@@ -144,7 +157,6 @@ function W.hit(attacker, defender, base)
   if lost > 0 then float_over(defender, tostring(lost), 255, 90, 80)
   else float_over(defender, "Blocked", 150, 190, 255) end
   fx.shake = math.max(fx.shake, dmg >= 12 and 12 or 5)
-  if attacker == S.player then W.lunge(S.player) end
   if defender ~= S.player and defender.hp <= 0 then defender.dead = true end
 end
 

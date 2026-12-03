@@ -39,9 +39,10 @@ function PlayCard:enter()
   S.energy = S.energy - self.card.cost
   W.fx.energy_pulse = 1
   S.playing = item
+  local ctx = { target = self.target } -- shared by the card's steps (Fling's chosen card)
   local seq = { flow.Wait.new(0.22, "Show card") }
   for _, effect in ipairs(cards[self.card.name]) do
-    seq[#seq + 1] = flow.Action.new(effect, { target = self.target })
+    seq[#seq + 1] = effect.state and effect.state(ctx) or flow.Action.new(effect, ctx)
   end
   self:push_sequence(seq)
 end

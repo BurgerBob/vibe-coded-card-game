@@ -1,5 +1,6 @@
 -- What each card does (SPEC section 6), by card name: its effects, in order.
--- Playing a card pushes one Action state per effect.
+-- Playing a card pushes one Action state per effect (or the step's own state,
+-- like Fling's choice).
 
 local E = require("effects")
 
@@ -19,4 +20,5 @@ return {
   ["Warm Up"]      = { E.strength(2) },
   ["Blood Price"]  = { E.lose_hp(3), E.energy(2) },
   ["Volley"]       = { E.deal_random(3), E.deal_random(3), E.deal_random(3) },
+  ["Fling"]        = { E.choose_discard, E.deal_chosen_cost(5) },
 }

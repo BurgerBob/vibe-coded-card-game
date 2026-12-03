@@ -3,7 +3,7 @@
 -- is a state object on a stack; only the top one runs. See stack.lua.
 --   stack.lua    the stack and the State base class
 --   turns.lua    Run, Combat, Intro, PlayerTurn, EnemyTurn, EnemyAct, EndScreen
---   player.lua   Choice (with undo), Targeting, PlayCard
+--   player.lua   Choice (with undo), Targeting, PlayCard; choose.lua ChooseDiscard
 --   flow.lua     Wait, Action (one effect), Fade
 --   effects.lua  the effect vocabulary; cards.lua and intents.lua use it
 --   world.lua    model, rules and feedback; view.lua animates and draws it

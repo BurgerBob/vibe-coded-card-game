@@ -25,6 +25,7 @@ end
 -- Action: runs one effect (effects.lua) when it reaches the top, then waits
 -- the pause it returned. Skipped effects pop at once. If the effect ended
 -- the combat, everything above the combat is dropped (SPEC section 5).
+-- Reactions to its hits (thorns) are pushed above it and run first.
 local Action = State.extend("Action", Wait)
 F.Action = Action
 
@@ -36,15 +37,24 @@ function Action:label() return self.effect.label end
 
 function Action:enter()
   local source = self.ctx.source
+  W.reactions = {}
   local pause = not (source and source.dead) and self.effect.run(self.ctx) or nil
   local outcome = W.outcome()
   if outcome then
     self.stack:unwind_to("Combat"):finish(outcome)
-  elseif not pause then
-    self:pop()
-  else
-    self.left = pause
+    return
   end
+  self.left = pause or 0
+  local reactions = {}
+  -- (effects.lua is required here, not on top: it needs flow.lua through choose.lua)
+  for i, bramble in ipairs(W.reactions) do reactions[i] = Action.new(require("effects").thorns(bramble.thorns)) end
+  if #reactions > 0 then self:push_all(reactions)
+  elseif not pause then self:pop() end
+end
+
+-- The reactions are over: finish this effect's own pause.
+function Action:resume()
+  if self.left <= 0 then self:pop() end
 end
 
 -- Fade: black overlay from one alpha to another, then pops.
