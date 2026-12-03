@@ -7,6 +7,9 @@ using Raylib_cs;
 //   Implementation.StateMachine   Gameplay.cs                (big State enum)
 //   Implementation.AwaitAsync     Gameplay_Await_Async.cs    (async / await)
 //   Implementation.IteratorYield  Gameplay_Iterator_Yield.cs (iterators, yield return)
+//   Implementation.StateStack     Gameplay_State_Stack.cs    (pushdown automaton: a stack of state objects)
+//   Implementation.BehaviorTree   Gameplay_Behavior_Tree.cs  (behavior tree: the sequence as data)
+//   Implementation.Elm            Gameplay_Elm.cs            (Elm architecture: immutable model, pure update)
 const Implementation StartWith = Implementation.StateMachine;
 
 Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.ResizableWindow);
@@ -51,6 +54,9 @@ while (!Raylib.WindowShouldClose())
         case Implementation.StateMachine: Gameplay.Update(dt); break;
         case Implementation.AwaitAsync: GameplayAsync.Update(dt); break;
         case Implementation.IteratorYield: GameplayYield.Update(dt); break;
+        case Implementation.StateStack: GameplayStateStack.Update(dt); break;
+        case Implementation.BehaviorTree: GameplayTree.Update(dt); break;
+        case Implementation.Elm: GameplayElm.Update(dt); break;
     }
 
     Raylib.BeginDrawing();
@@ -61,12 +67,18 @@ while (!Raylib.WindowShouldClose())
         case Implementation.StateMachine: Gameplay.Draw(); break;
         case Implementation.AwaitAsync: GameplayAsync.Draw(); break;
         case Implementation.IteratorYield: GameplayYield.Draw(); break;
+        case Implementation.StateStack: GameplayStateStack.Draw(); break;
+        case Implementation.BehaviorTree: GameplayTree.Draw(); break;
+        case Implementation.Elm: GameplayElm.Draw(); break;
     }
     Visuals.BeginScreen();
     Visuals.DrawImplementationLabel(impl switch
     {
         Implementation.AwaitAsync => "async / await",
         Implementation.IteratorYield => "iterators / yield",
+        Implementation.StateStack => "state stack",
+        Implementation.BehaviorTree => "behavior tree",
+        Implementation.Elm => "Elm architecture",
         _ => "state machine",
     });
     Visuals.EndScreen();
@@ -83,7 +95,10 @@ void InitGameplay()
         case Implementation.StateMachine: Gameplay.Init(); break;
         case Implementation.AwaitAsync: GameplayAsync.Init(); break;
         case Implementation.IteratorYield: GameplayYield.Init(); break;
+        case Implementation.StateStack: GameplayStateStack.Init(); break;
+        case Implementation.BehaviorTree: GameplayTree.Init(); break;
+        case Implementation.Elm: GameplayElm.Init(); break;
     }
 }
 
-enum Implementation { StateMachine, AwaitAsync, IteratorYield }
+enum Implementation { StateMachine, AwaitAsync, IteratorYield, StateStack, BehaviorTree, Elm }

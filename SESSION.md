@@ -198,3 +198,23 @@ dépôt distant).
   que le thread principal).
 - Recommandation : l'architecture Elm (la plus différente des trois
   versions actuelles), ou les callbacks pour compléter la comparaison.
+
+### 11. « code 1, 3 et 4 »
+
+**Réponse : trois nouvelles implémentations, soit six en tout.**
+- `Gameplay_State_Stack.cs` (automate à pile) : une classe par état, une
+  pile `Push` / `Pop` / `Replace`. Le ciblage s'empile sur le choix de
+  carte ; la résolution des actions s'empile sur la carte jouée ou sur
+  l'ennemi qui agit. La pile est affichée en haut à gauche.
+- `Gameplay_Behavior_Tree.cs` (arbre de comportement) : le combat décrit
+  comme un arbre de nœuds (`Sequence`, `Selector`, `Race`, `Repeat`,
+  `Wait`, `Tween`…), construit une fois puis avancé à chaque image. Les
+  branches actives sont affichées en haut à gauche.
+- `Gameplay_Elm.cs` (architecture Elm) : modèle immuable, messages,
+  `Update` pur qui renvoie le nouveau modèle et des effets, hasard tiré
+  d'une graine. Bonus : `Z` annule la dernière carte jouée (même graine,
+  donc mêmes tirages si on la rejoue).
+- `F1` passe maintenant par les six versions.
+- Testé avec un robot joueur temporaire (retiré) sur les trois nouvelles
+  versions : combats gagnés, défaite, nouvelle partie, annulation. Aucune
+  exception, aucun avertissement.

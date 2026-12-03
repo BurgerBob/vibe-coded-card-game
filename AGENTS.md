@@ -21,8 +21,8 @@ Slay the Spire).
 
 ## Architecture (consigne de l'utilisateur, à respecter)
 
-- **Trois implémentations de la boucle de combat**, toujours compilées
-  toutes les trois (pas de `#if`) :
+- **Six implémentations de la boucle de combat**, toujours compilées
+  toutes les six (pas de `#if`) :
   - `CardGame/Gameplay.cs` : machine à états. **Un gros `enum State`**,
     **toutes les variables à plat** à côté, un `Update()` (un grand
     `switch`) et un `Draw()`.
@@ -36,9 +36,23 @@ Slay the Spire).
     des secondes, une condition, une sous-routine, `All` (en parallèle),
     `Race` (la première qui finit). Un petit exécuteur de coroutines les
     avance à chaque image ; arrêter une routine exécute ses `finally`.
+  - `CardGame/Gameplay_State_Stack.cs` (classe `GameplayStateStack`) :
+    automate à pile. Une classe imbriquée par état (`Enter` / `Update` /
+    `Exit` / `Resume`), une pile avec `Push` / `Pop` / `Replace` /
+    `ResetTo` (le ciblage est empilé par-dessus le choix de carte).
+  - `CardGame/Gameplay_Behavior_Tree.cs` (classe `GameplayTree`) : arbre de
+    comportement. La séquence est décrite comme des données (`Sequence`,
+    `Selector`, `Race`, `Repeat`, `Wait`, `Tween`, `Label`…), construite
+    une fois puis « tickée » à chaque image. Variables à plat.
+  - `CardGame/Gameplay_Elm.cs` (classe `GameplayElm`) : architecture Elm.
+    Un modèle immuable (`record`, listes immuables), des messages, un
+    `Update` pur qui renvoie le nouveau modèle et des effets (appliqués par
+    la coquille), le hasard tiré d'une graine du modèle. `Z` annule la
+    dernière carte jouée.
   - Choix au lancement : constante `StartWith` dans `Program.cs` ; `F1`
     passe à la suivante en cours de jeu (nouvelle partie).
-  - Une règle de jeu modifiée dans l'une doit l'être aussi dans les autres.
+  - Une règle de jeu modifiée dans l'une doit l'être aussi dans les cinq
+    autres.
 - Code partagé par toutes :
   - `CardGame/Game.cs` : l'API des cartes et des ennemis (file d'actions
     `Game.Actions`, `Game.AttackEnemy`, `Game.EnemyAttack`…), `Game.Time`,
