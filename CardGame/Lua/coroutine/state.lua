@@ -86,7 +86,7 @@ function state.new_combat()
     local id = state.random(#game.enemies)
     local kind = game.enemies[id]
     local e = fighter(state.range(kind.min_hp, kind.max_hp))
-    e.id, e.name, e.slot, e.turn = id, kind.name, slot, 0
+    e.id, e.name, e.slot, e.turn, e.thorns = id, kind.name, slot, 0, kind.thorns
     e.x, e.y = homes[slot * 2 - 1], homes[slot * 2]
     state.roll_intent(e)
     S.enemies[slot] = e

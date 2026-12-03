@@ -17,7 +17,7 @@ end
 
 -- Called at a new run and at each combat start.
 function fx.reset()
-  fx.ui = { mode = "busy" }  -- "busy", "choose" or "target"; selected = hand index; playing = card
+  fx.ui = { mode = "busy" }  -- "busy", "choose", "target" or "discard"; selected = hand index; playing = card
   fx.player = visual(S.player and S.player.hp or 0)
   fx.enemies = {}
   for slot, e in ipairs(S.enemies or {}) do fx.enemies[slot] = visual(e.hp) end
@@ -144,14 +144,14 @@ end
 local function decay(x, rate, dt) return math.max(0, x - rate * dt) end
 
 local function hovered()
-  if fx.ui.mode ~= "choose" then return nil end
+  if fx.ui.mode ~= "choose" and fx.ui.mode ~= "discard" then return nil end
   local mx, my = game.mouse()
   return game.hand_card_at(mx, my, #S.hand)
 end
 
 local function raised(i)
   local ui = fx.ui
-  return (ui.mode == "target" and ui.selected == i) or (ui.mode == "choose" and hovered() == i)
+  return (ui.mode == "target" and ui.selected == i) or hovered() == i
 end
 
 local function update_unit(v, unit, dt)
@@ -271,6 +271,9 @@ function fx.draw(debug_text)
   game.begin_screen()
   if S.enemies then
     game.draw_top_info(S.combat, S.turn, #S.deck, ui.mode == "target")
+    if ui.mode == "discard" then
+      game.draw_text("Choose a card to discard", 640, 470, 20, 230, 220, 230, 255)
+    end
   end
   game.draw_debug_line(debug_text)
   if fx.banner_text then

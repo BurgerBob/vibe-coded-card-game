@@ -14,14 +14,26 @@ local function dead(unit) return unit.hp <= 0 end
 
 local STATUS_NAME = { strength = "Strength", weak = "Weak", vulnerable = "Vulnerable" }
 
--- One hit, Block first, without pause.
-local function hit(attacker, defender, base)
-  local damage = game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0)
+-- Damage taken, Block first, without pause.
+local function take(defender, damage)
   local blocked = math.min(defender.block, damage)
   defender.block = defender.block - blocked
   local lost = math.min(defender.hp, damage - blocked)
   defender.hp = defender.hp - lost
   fx.hit(defender, lost)
+end
+
+-- One hit, without pause.
+local function hit(attacker, defender, base)
+  take(defender, game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0))
+end
+
+-- The reaction of an enemy the player just hit, even dead (SPEC.md 11).
+local function thorns(enemy)
+  if enemy.thorns == 0 then return end
+  take(S.player, enemy.thorns)
+  fx.float(game.player_home.x, game.player_home.y - 115, "Thorns", { 120, 200, 90 }, 28)
+  wait(0.2)
 end
 
 -- ---- Player effects ----------------------------------------------------
@@ -30,14 +42,17 @@ function E.deal(target, base)
   if dead(target) then return end
   fx.lunge(S.player, 0.3)
   hit(S.player, target, base)
+  thorns(target)
   wait(0.25)
 end
 
+-- All the hits at once, then each Bramble's thorns in turn.
 function E.deal_all(base)
   local targets = state.living()
   if #targets == 0 then return end
   fx.lunge(S.player, 0.3)
   for _, e in ipairs(targets) do hit(S.player, e, base) end
+  for _, e in ipairs(targets) do thorns(e) end
   wait(0.3)
 end
 
@@ -45,8 +60,34 @@ function E.deal_random(base)
   local targets = state.living()
   if #targets == 0 then return end
   fx.lunge(S.player, 0.25)
-  hit(S.player, targets[state.random(#targets)], base)
+  local target = targets[state.random(#targets)]
+  hit(S.player, target, base)
+  thorns(target)
   wait(0.2)
+end
+
+-- Asks the player for a hand card (no cancel) and discards it. Returns the
+-- card, or nil when the hand is empty.
+function E.choose_discard()
+  if #S.hand == 0 then return nil end
+  local index = sched.step("choose a card to discard", function()
+    fx.ui.mode = "discard"
+    local picked
+    repeat
+      sched.frame()
+      if game.left_pressed() then
+        local mx, my = game.mouse()
+        picked = game.hand_card_at(mx, my, #S.hand)
+      end
+    until picked
+    fx.ui.mode = "busy"
+    return picked
+  end)
+  local card = table.remove(S.hand, index)
+  S.discard[#S.discard + 1] = card
+  fx.to_discard(card)
+  wait(0.15)
+  return card
 end
 
 function E.draw()
