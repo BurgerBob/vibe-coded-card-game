@@ -73,6 +73,9 @@ public abstract class Enemy
     /// <summary>StateStack: the effect states this enemy pushes, in order, to carry out its intent.</summary>
     public abstract StateStack.State[] StackIntent(StateStack.Foe self, Intent intent);
 
+    /// <summary>StateStack: the reaction states this enemy pushes after each player hit on it (none by default).</summary>
+    public virtual StateStack.State[] StackOnHit(StateStack.Foe self) => System.Array.Empty<StateStack.State>();
+
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     /// <summary>BehaviorTree: what this enemy's intents do, as a behavior subtree
     /// (usually a Selector with one branch per intent kind). Built once per enemy
