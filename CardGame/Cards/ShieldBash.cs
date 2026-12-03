@@ -24,5 +24,5 @@ public class ShieldBash : Card
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Block(5), new ElmEffect.Hit(5, ElmTo.Target)];
 }

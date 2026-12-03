@@ -24,5 +24,5 @@ public class Strike : Card
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(6, ElmTo.Target)];
 }

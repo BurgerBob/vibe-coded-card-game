@@ -49,5 +49,9 @@ public class Shaman : Enemy
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) => intent.Kind switch
+    {
+        IntentKind.Buff => [new ElmEffect.Apply(StatusKind.Strength, intent.Value, ElmTo.EveryEnemy)],
+        _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
+    };
 }

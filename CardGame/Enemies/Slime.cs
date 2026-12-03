@@ -43,5 +43,9 @@ public class Slime : Enemy
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) => intent.Kind switch
+    {
+        IntentKind.AttackDebuff => [new ElmEffect.Hit(intent.Value, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 1, ElmTo.Target)],
+        _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
+    };
 }

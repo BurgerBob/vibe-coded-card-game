@@ -24,5 +24,6 @@ public class Volley : Card
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [.. Enumerable.Repeat<ElmEffect>(new ElmEffect.Hit(3, ElmTo.RandomEnemy), 3)];
 }

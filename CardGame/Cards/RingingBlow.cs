@@ -24,5 +24,6 @@ public class RingingBlow : Card
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [new ElmEffect.Hit(8, ElmTo.Target), new ElmEffect.Apply(StatusKind.Vulnerable, 2, ElmTo.Target)];
 }

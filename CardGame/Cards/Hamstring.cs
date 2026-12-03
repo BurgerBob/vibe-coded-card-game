@@ -24,5 +24,6 @@ public class Hamstring : Card
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [new ElmEffect.Hit(4, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 2, ElmTo.Target)];
 }

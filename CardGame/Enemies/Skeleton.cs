@@ -56,5 +56,9 @@ public class Skeleton : Enemy
     // (BehaviorTree: nothing yet)
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) => intent.Kind switch
+    {
+        IntentKind.Defend => [new ElmEffect.Block(intent.Value)],
+        _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
+    };
 }
