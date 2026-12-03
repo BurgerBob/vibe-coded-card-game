@@ -178,3 +178,23 @@ dépôt distant).
   routine ne reste en cours après la fin d'un combat. Aucune exception,
   aucun avertissement.
 - `AGENTS.md` et `README.md` mis à jour.
+
+### 10. Question : une idée d'une autre implémentation ?
+
+**Réponse : des pistes, rien de codé.**
+- Architecture Elm : un état immuable (`record`) et un `Update(state, msg)`
+  pur qui renvoie le nouvel état et des effets. Permet de rejouer une
+  partie, d'annuler un coup, de tester sans fenêtre.
+- Callbacks (style continuation) : `Wait(0.3f, () => …)` imbriqués. Montre
+  le problème que `async` et `yield` résolvent.
+- Pile d'états objets (automate à pile) : une classe par état
+  (`Enter` / `Update` / `Exit`), avec `Push` / `Pop` (le ciblage empilé
+  par-dessus le choix de carte). La version objet du gros enum.
+- Arbre de comportement / timeline déclarative : la séquence décrite comme
+  des données (`Sequence`, `Parallel`, `Wait`, `Choice`), construite puis
+  exécutée.
+- Thread dédié au gameplay, qui se bloque et rend la main à chaque image
+  (vraies coroutines par threads). Instructif, mais délicat (raylib n'aime
+  que le thread principal).
+- Recommandation : l'architecture Elm (la plus différente des trois
+  versions actuelles), ou les callbacks pour compléter la comparaison.
