@@ -282,3 +282,27 @@ un rapport de comparaison dans `README.md`.
   comme la spec et absorbent le défi le plus facilement ; Elm rend
   l'annulation presque gratuite ; la machine à états, la pile et l'arbre
   transforment les effets en données à interpréter.
+
+### 14. Question : quelles implémentations auraient du sens en Lua ?
+
+**Demande :** lesquelles des six implémentations auraient du sens en Lua,
+et y aurait-il une autre implémentation propre au Lua ?
+
+**Réponse (pas de code modifié) :**
+- Les coroutines de Lua sont natives et *stackful* : on peut faire `yield`
+  depuis une fonction appelée à n'importe quelle profondeur, et une
+  fonction peut renvoyer une valeur. yield et async/await deviennent donc
+  un seul style, plus simple qu'en C# (pas de pile de routines, pas de
+  `Box<T>`, pas d'ordonnanceur). C'est le style le plus naturel en Lua.
+- async/await n'existe pas en Lua : le refaire au-dessus des coroutines
+  ferait double emploi.
+- Machine à états, pile d'états et arbre de comportement s'écrivent très
+  bien en Lua (tables de fonctions par état, `push` / `pop` comme
+  `hump.gamestate`, arbres décrits par des tables).
+- Elm est le moins naturel : rien n'empêche de modifier une table, pas
+  d'union ni de filtrage par motif, il faut copier l'état à la main.
+- Style propre au Lua (et à LÖVE) : minuteries et fonctions de rappel
+  (`Timer.after(0.25, function() ... end)`, tweens), c'est-à-dire du
+  passage de continuations. Autre piste : une file de fermetures.
+- En Lua, chaque style pourrait ajouter ses fonctions aux cartes depuis
+  son propre fichier, au lieu des régions par style.
