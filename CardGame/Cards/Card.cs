@@ -35,6 +35,7 @@ public abstract class Card
         () => new WarmUp(),
         () => new BloodPrice(),
         () => new Volley(),
+        () => new Fling(),
     };
 
     // ===== StateMachine (Gameplay.cs) =====
