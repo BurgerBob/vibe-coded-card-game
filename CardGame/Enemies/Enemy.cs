@@ -37,6 +37,7 @@ public abstract class Enemy
         () => new Skeleton(),
         () => new Shaman(),
         () => new Brute(),
+        () => new Bramble(),
     };
 
     // ===== StateMachine (Gameplay.cs) =====
