@@ -1,0 +1,6 @@
+# Réglages locaux de Claude Code (non partagés)
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
