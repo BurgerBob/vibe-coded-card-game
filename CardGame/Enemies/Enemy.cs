@@ -44,6 +44,9 @@ public abstract class Enemy
     // What an intent does, as data: the opcodes the state machine resolves one
     // by one in its EnemyEffect state, with this enemy as the source.
     public abstract Gameplay.Op[] FsmIntentOps(Intent intent);
+    // What the enemy does in reaction to each player hit on it (none by
+    // default): queued, resolved by the HitReaction state right after the hit.
+    public virtual Gameplay.Op[] FsmOnHitOps => Array.Empty<Gameplay.Op>();
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

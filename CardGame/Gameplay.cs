@@ -36,8 +36,13 @@ public static class Gameplay
     {
         // Player effects (cards). Deal / Vulnerable / Weak use the card's target.
         Deal, DealAll, DealRandom, Vulnerable, Weak, Block, Draw, Energy, Strength, LoseHp,
+        // ChooseDiscard: the machine waits for the player to pick a hand card
+        // (state ChooseDiscard); DealPerChosenCost then deals Amount x its cost.
+        ChooseDiscard, DealPerChosenCost,
         // Enemy effects (intents). The source is the acting enemy.
         HitPlayer, WeakPlayer, EnemyBlock, BuffAllEnemies, Shout,
+        // Enemy reactions to a player hit (queued, state HitReaction).
+        Thorns,
     }
 
     /// <summary>One effect, resolved by the state machine in one step.</summary>
@@ -58,6 +63,9 @@ public static class Gameplay
         public static Op EnemyBlock(int n) => new(OpKind.EnemyBlock, n);
         public static Op BuffAllEnemies(int n) => new(OpKind.BuffAllEnemies, n);
         public static Op Shout(string text) => new(OpKind.Shout, 0, text);
+        public static Op ChooseDiscard() => new(OpKind.ChooseDiscard, 0);
+        public static Op DealPerChosenCost(int n) => new(OpKind.DealPerChosenCost, n);
+        public static Op Thorns(int n) => new(OpKind.Thorns, n);
     }
 
     // =====================================================================
@@ -77,6 +85,8 @@ public static class Gameplay
         Targeting,          // a targeted card is selected: waiting for an enemy click
         CardToCenter,       // the played card moves to the middle (0.22 s)
         CardEffect,         // the card's opcodes resolve one by one
+        ChooseDiscard,      // mid-card (Fling): waiting for the player to pick a hand card, no cancel
+        HitReaction,        // mid-card: enemy reactions to the last hit (thorns), 0.2 s each
         DiscardHand,        // end of turn: hand discarded, rightmost first, 0.06 s apart
         // Enemy turn
         EnemyTurnStart,     // "Enemy Turn", enemy block 0, wait 0.9 s
@@ -129,6 +139,8 @@ public static class Gameplay
     static Op[] ops = Array.Empty<Op>();
     static int opIndex;
     static int actingEnemy;
+    static int chosenCost;          // cost of the card discarded by ChooseDiscard (Fling)
+    static readonly Queue<(Op op, int source)> reactions = new();  // pending hit reactions (thorns)
 
     // Enemies: parallel arrays, index = position left to right
     const int MaxEnemies = 3;
@@ -157,6 +169,7 @@ public static class Gameplay
     const float FadeTime = 0.5f, CombatBannerTime = 1.3f, DropTime = 0.15f, DropGap = 0.2f;
     const float TurnBannerTime = 1.0f, DrawDelay = 0.6f, DrawGap = 0.12f, PlayMoveTime = 0.22f, DiscardGap = 0.06f;
     const float EnemyTurnDelay = 0.9f, LungeDelay = 0.2f, NextTurnDelay = 0.4f, EndScreenDelay = 1f;
+    const float ChosenDiscardPause = 0.15f;
 
     // =====================================================================
     // Entry points
@@ -173,7 +186,7 @@ public static class Gameplay
     {
         stateTime += dt;
         timer -= dt;
-        hovered = state == State.ChooseCard ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
+        hovered = state is State.ChooseCard or State.ChooseDiscard ? Visuals.HandCardAt(Input.Mouse, hand.Count) : -1;
         Animate(dt);
 
         switch (state)
@@ -242,17 +255,46 @@ public static class Gameplay
 
             case State.CardToCenter:
                 if (timer > 0) break;
+                // The opcode list is loaded here, not on entering CardEffect:
+                // CardEffect is re-entered (resumed) after ChooseDiscard and HitReaction.
+                ops = playing!.FsmEffects;
+                opIndex = 0;
+                chosenCost = 0;
                 Go(State.CardEffect);
                 break;
 
             case State.CardEffect:
                 if (timer > 0) break;
+                if (reactions.Count > 0) { Go(State.HitReaction); break; }
+                if (opIndex < ops.Length && ops[opIndex].Kind == OpKind.ChooseDiscard)
+                {
+                    opIndex++;
+                    chosenCost = 0;
+                    if (hand.Count > 0) Go(State.ChooseDiscard);   // empty hand: nothing to choose, 0 base damage
+                    break;
+                }
                 if (opIndex < ops.Length) { timer = Apply(ops[opIndex++], -1); break; }
                 // All effects done: the card flies to the discard pile, the choice resumes.
                 flyingToDiscard.Add((playing!, playPos, playRot, playScale, 0));
                 discardPile.Add(playing!);
                 playing = null;
                 Go(State.ChooseCard);
+                break;
+
+            case State.ChooseDiscard:
+                // No cancel: only a left click on a hand card does something.
+                if (!Input.LeftPressed || hovered < 0) break;
+                chosenCost = hand[hovered].Cost;
+                DiscardFromHand(hovered);
+                Go(State.CardEffect);           // resume the card's opcodes where they were
+                timer = ChosenDiscardPause;
+                break;
+
+            case State.HitReaction:
+                if (timer > 0) break;
+                if (reactions.Count == 0) { Go(State.CardEffect); break; }
+                var (reaction, source) = reactions.Dequeue();
+                timer = Apply(reaction, source);
                 break;
 
             case State.DiscardHand:
@@ -348,10 +390,6 @@ public static class Gameplay
             case State.CardToCenter:
                 timer = PlayMoveTime;
                 break;
-            case State.CardEffect:
-                ops = playing!.FsmEffects;
-                opIndex = 0;
-                break;
             case State.DiscardHand:
                 undo.Clear();
                 playerWeak = Math.Max(0, playerWeak - 1);
@@ -389,6 +427,7 @@ public static class Gameplay
                 playing = null;
                 selected = -1;
                 ops = Array.Empty<Op>();
+                reactions.Clear();
                 undo.Clear();
                 bannerLife = 0;
                 endTime = 0;
@@ -431,6 +470,7 @@ public static class Gameplay
         hand.Clear(); handPos.Clear(); handRot.Clear(); handScale.Clear(); handShake.Clear();
         flyingToDiscard.Clear();
         floaters.Clear();
+        reactions.Clear();
         playing = null;
         selected = hovered = -1;
         undo.Clear();
@@ -515,10 +555,13 @@ public static class Gameplay
         switch (op.Kind)
         {
             case OpKind.Deal:
+            case OpKind.DealPerChosenCost:
                 if (!Alive(playTarget)) return 0;
                 playerLungeT = 0.001f;
-                HitEnemy(playTarget, n);
+                HitEnemy(playTarget, op.Kind == OpKind.Deal ? n : n * chosenCost);
                 return 0.25f;
+            case OpKind.ChooseDiscard:
+                return 0; // handled by the CardEffect state (it switches to ChooseDiscard)
             case OpKind.DealAll:
             {
                 var targets = Enumerable.Range(0, enemyCount).Where(Alive).ToArray();
@@ -569,13 +612,15 @@ public static class Gameplay
             // Enemy opcodes: skipped if the source died meanwhile.
             case OpKind.HitPlayer:
                 if (!Alive(source)) return 0;
-                int damage = Rules.Damage(n, enemyStrength[source], enemyWeak[source] > 0, playerVulnerable > 0);
-                int lost = TakeHit(ref playerBlock, ref playerHp, damage);
-                playerFlash = 1;
-                playerShake = 1;
-                screenShake = Math.Max(screenShake, lost >= 10 ? 10 : 5);
-                Floater(PlayerTextPos(), lost > 0 ? $"-{lost}" : "Blocked", lost > 0 ? DamageColor : BlockColor, 34);
+                HurtPlayer(Rules.Damage(n, enemyStrength[source], enemyWeak[source] > 0, playerVulnerable > 0));
                 return 0.3f;
+
+            // Reaction opcodes (queued by HitEnemy): they run even if the
+            // source died from the hit that triggered them.
+            case OpKind.Thorns:
+                HurtPlayer(n);
+                Floater(PlayerTextPos() - new Vector2(0, 34), "Thorns", new Color(200, 230, 140, 255), 26);
+                return 0.2f;
             case OpKind.WeakPlayer:
                 if (!Alive(source)) return 0;
                 playerWeak += n;
@@ -612,6 +657,20 @@ public static class Gameplay
         enemyShake[e] = 1;
         screenShake = Math.Max(screenShake, lost >= 10 ? 9 : 4);
         Floater(EnemyTextPos(e), lost > 0 ? $"-{lost}" : "Blocked", lost > 0 ? DamageColor : BlockColor, 34);
+        // The enemy's reactions to a hit (Bramble: thorns) wait in a queue;
+        // the HitReaction state resolves them right after this effect.
+        foreach (var reaction in enemyKind[e].FsmOnHitOps)
+            reactions.Enqueue((reaction, e));
+    }
+
+    /// <summary>A hit on the player, already computed: Block first, then HP, with the hit feedback.</summary>
+    static void HurtPlayer(int damage)
+    {
+        int lost = TakeHit(ref playerBlock, ref playerHp, damage);
+        playerFlash = 1;
+        playerShake = 1;
+        screenShake = Math.Max(screenShake, lost >= 10 ? 10 : 5);
+        Floater(PlayerTextPos(), lost > 0 ? $"-{lost}" : "Blocked", lost > 0 ? DamageColor : BlockColor, 34);
     }
 
     /// <summary>Block absorbs first, the rest is lost HP. Returns the HP lost.</summary>
@@ -740,7 +799,7 @@ public static class Gameplay
         }
     }
 
-    static int RaisedCard() => state == State.ChooseCard ? hovered : state == State.Targeting ? selected : -1;
+    static int RaisedCard() => state is State.ChooseCard or State.ChooseDiscard ? hovered : state == State.Targeting ? selected : -1;
 
     // =====================================================================
     // Undo (bonus): a snapshot of the flat variables before each card
@@ -834,7 +893,7 @@ public static class Gameplay
         int raised = RaisedCard();
         for (int i = 0; i < hand.Count; i++)
             if (i != raised)
-                Visuals.DrawCard(hand[i], handPos[i], handRot[i], handScale[i], handShake[i], 1, choosing && hand[i].Cost <= energy, energy);
+                Visuals.DrawCard(hand[i], handPos[i], handRot[i], handScale[i], handShake[i], 1, (choosing && hand[i].Cost <= energy) || state == State.ChooseDiscard, energy);
         if (raised >= 0 && raised < hand.Count)
             Visuals.DrawCard(hand[raised], handPos[raised], handRot[raised], handScale[raised], handShake[raised], 1,
                              hand[raised].Cost <= energy, energy);
@@ -861,6 +920,8 @@ public static class Gameplay
 
         Visuals.BeginScreen();
         Visuals.DrawTopInfo(combat, turn, deck.Count, targeting);
+        if (state == State.ChooseDiscard)
+            Visuals.DrawText("Choose a card to discard", new Vector2(640, 470), 20, new Color(230, 220, 230, 255));
         Visuals.DrawDebugLine(DebugText());
         if (bannerLife > 0) Visuals.DrawBanner(bannerText, bannerAge / bannerLife);
         if (state is State.Victory or State.FadeToNextCombat) Visuals.DrawEndScreen(true, endTime);
@@ -876,6 +937,7 @@ public static class Gameplay
         if (state is State.CardEffect or State.EnemyEffect && opIndex > 0 && opIndex <= ops.Length)
             text += $"   op {opIndex}/{ops.Length} {ops[opIndex - 1].Kind}";
         if (state is State.EnemyLunge or State.EnemyEffect) text += $"   enemy #{actingEnemy} {enemyKind[actingEnemy].Name}";
+        if (state == State.HitReaction) text += $"   reactions left {reactions.Count}";
         if (state == State.DrawCards) text += $"   draws left {drawsLeft}";
         if (undo.Count > 0) text += $"   undo {undo.Count}";
         return text;

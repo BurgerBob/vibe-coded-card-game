@@ -10,7 +10,7 @@ public class Fling : Card
     public override string Description => "Discard a card. Deal 5 damage per Energy it costs.";
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmEffects => new[] { Gameplay.Op.ChooseDiscard(), Gameplay.Op.DealPerChosenCost(5) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)

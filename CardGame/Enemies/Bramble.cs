@@ -42,7 +42,12 @@ public class Bramble : Enemy
     }
 
     // ===== StateMachine (Gameplay.cs) =====
-    // (StateMachine: nothing yet)
+    public override Gameplay.Op[] FsmIntentOps(Intent intent) => intent.Kind == IntentKind.Defend
+        ? new[] { Gameplay.Op.EnemyBlock(intent.Value) }
+        : new[] { Gameplay.Op.HitPlayer(intent.Value) };
+
+    // Thorns: after each player hit on it, the player takes a thorns hit.
+    public override Gameplay.Op[] FsmOnHitOps => new[] { Gameplay.Op.Thorns(Thorns) };
 
     // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
     // (AwaitAsync: nothing yet)
