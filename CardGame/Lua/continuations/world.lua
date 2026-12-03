@@ -14,7 +14,7 @@ local S = {}
 function S.reset()
   S.app, S.timeline, S.fx = Timer.new(), Timer.new(), Timer.new()
   S.input_handler = nil -- called once with the next input event
-  S.ui = { choosing = false, targeting = nil }
+  S.ui = { choosing = false, targeting = nil, discarding = false }
   S.vis = { shake = 0, energy_pulse = 0, draw_pulse = 0, discard_pulse = 0, fade = 1 }
   S.texts, S.ghosts = {}, {}
   S.banner, S.playing, S.result = nil, nil, nil
@@ -30,7 +30,7 @@ for i, c in ipairs(game.cards) do
 end
 S.enemy_kinds = {}
 for i, e in ipairs(game.enemies) do
-  S.enemy_kinds[i] = { id = e.id, name = e.name, min_hp = e.min_hp, max_hp = e.max_hp }
+  S.enemy_kinds[i] = { id = e.id, name = e.name, min_hp = e.min_hp, max_hp = e.max_hp, thorns = e.thorns or 0 }
 end
 
 function S.xy(t) return t.x or t[1], t.y or t[2] end
@@ -39,6 +39,28 @@ function S.card_info(card) return S.catalog[card.ci] end
 
 -- Waits on the combat's timeline: dropped if the combat ends meanwhile.
 function S.wait(seconds, k) S.timeline:after(seconds, k) end
+
+-- handler(event) is called once, at the next frame with a click or a key.
+function S.on_input(handler) S.input_handler = handler end
+
+-- A card flies to the discard pile (it is counted there at once).
+function S.to_discard(card)
+  table.insert(S.discard, card)
+  local ghost = { ci = card.ci, x = card.x, y = card.y, rot = card.rot, scale = card.scale }
+  table.insert(S.ghosts, ghost)
+  local x0, y0, r0, s0 = ghost.x, ghost.y, ghost.rot, ghost.scale
+  local tx, ty = S.xy(game.discard_pile_pos)
+  S.fx:tween(0.3, function(k)
+    local e = game.ease_in_out(k)
+    ghost.x, ghost.y = game.lerp(x0, tx, e), game.lerp(y0, ty, e)
+    ghost.rot, ghost.scale = game.lerp(r0, 0, e), game.lerp(s0, 0.35, e)
+  end, function()
+    for i, g in ipairs(S.ghosts) do
+      if g == ghost then table.remove(S.ghosts, i) break end
+    end
+    S.vis.discard_pulse = 1
+  end)
+end
 
 function S.float(x, y, text, r, g, b, size)
   table.insert(S.texts, { x = x + math.random(-8, 8), y = y, text = text,

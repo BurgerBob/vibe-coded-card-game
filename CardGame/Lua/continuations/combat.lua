@@ -16,10 +16,7 @@ local rules = game.rules
 
 -- ---- Input -----------------------------------------------------------------
 
--- handler(event) is called once, at the next frame with a click or a key.
-local function on_input(handler)
-  S.input_handler = handler
-end
+local on_input, to_discard = S.on_input, S.to_discard
 
 function C.update(dt)
   local ev = { left = game.left_pressed(), right = game.right_pressed(),
@@ -50,25 +47,6 @@ local function banner(text, duration, done)
   S.timeline:tween(duration, function(k) b.progress = k end, function()
     if S.banner == b then S.banner = nil end
     if done then done() end
-  end)
-end
-
--- A card flies to the discard pile (it is counted there at once).
-local function to_discard(card)
-  table.insert(S.discard, card)
-  local ghost = { ci = card.ci, x = card.x, y = card.y, rot = card.rot, scale = card.scale }
-  table.insert(S.ghosts, ghost)
-  local x0, y0, r0, s0 = ghost.x, ghost.y, ghost.rot, ghost.scale
-  local tx, ty = S.xy(game.discard_pile_pos)
-  S.fx:tween(0.3, function(k)
-    local e = game.ease_in_out(k)
-    ghost.x, ghost.y = game.lerp(x0, tx, e), game.lerp(y0, ty, e)
-    ghost.rot, ghost.scale = game.lerp(r0, 0, e), game.lerp(s0, 0.35, e)
-  end, function()
-    for i, g in ipairs(S.ghosts) do
-      if g == ghost then table.remove(S.ghosts, i) break end
-    end
-    S.vis.discard_pulse = 1
   end)
 end
 
@@ -112,7 +90,7 @@ function C.start_combat()
     local hp = S.rng:int(kind.min_hp, kind.max_hp)
     local e = { id = kind.id, name = kind.name, x = homes[2 * i - 1], y = homes[2 * i],
                 hp = hp, max_hp = hp, display_hp = hp, block = 0, strength = 0, weak = 0, vulnerable = 0,
-                turn = 0, flash = 0, hit_shake = 0, lunge_t = 0, spawn_t = 0, death_t = 0, intent_pop = 0 }
+                thorns = kind.thorns, turn = 0, flash = 0, hit_shake = 0, lunge_t = 0, spawn_t = 0, death_t = 0, intent_pop = 0 }
     roll_intent(e)
     S.enemies[i] = e
   end
@@ -154,7 +132,7 @@ function C.finish(win)
   S.over = true
   S.timeline:kill() -- every continuation of this combat is dropped here
   on_input(nil)
-  S.ui.choosing, S.ui.targeting, S.banner, S.undo = false, nil, nil, {}
+  S.ui.choosing, S.ui.targeting, S.ui.discarding, S.banner, S.undo = false, nil, false, nil, {}
   if S.playing then to_discard(S.playing) S.playing = nil end
   S.result = { win = win, t = 0 }
   S.where = (win and "victory" or "defeat") .. ": end screen"

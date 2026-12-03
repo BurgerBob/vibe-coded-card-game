@@ -2,6 +2,7 @@
 -- A card is function(me, target, done): its effects chain through their
 -- continuations, and the last one hands over `done`.
 
+local S = require("world")
 local A = require("actions")
 local flow = require("timer").flow
 
@@ -72,5 +73,11 @@ return {
 
   ["Volley"] = function(me, _, done)
     flow.times(3, function(_, again) A.hit_random(me, 3, again) end, done)
+  end,
+
+  ["Fling"] = function(me, target, done)
+    A.choose_hand_card(function(card)
+      A.discard(card, function()
+        A.hit(me, target, card and 5 * S.card_info(card).cost or 0, done) end) end)
   end,
 }

@@ -4,6 +4,7 @@
 -- done is never called: the rest of the card or intent is dropped.
 
 local S = require("world")
+local flow = require("timer").flow
 
 local A = {}
 
@@ -37,22 +38,62 @@ local function damage(src, dst, base)
   return game.damage(base, src.strength, src.weak > 0, dst.vulnerable > 0)
 end
 
--- One hit of `base` damage.
+-- What dst does back after being hit by src, then done(): a Bramble's
+-- thorns hit the player (Block absorbs it, statuses do not change it).
+local function react(src, dst, done)
+  if not src.is_player or (dst.thorns or 0) == 0 then return done() end
+  take_damage(src, dst.thorns)
+  local x, y = S.head(src)
+  S.float(x + 50, y - 30, "Thorns", 120, 210, 110, 24)
+  if S.check_end() then return end
+  S.wait(0.2, done)
+end
+
+-- One hit of `base` damage, then the target's reaction.
 function A.hit(src, dst, base, done, pause)
   if src.dead or dst.dead then return done() end
   if src.is_player then lunge(src) end
   take_damage(dst, damage(src, dst, base))
   if S.check_end() then return end
-  S.wait(pause or (dst.is_player and 0.3 or 0.25), done)
+  S.wait(pause or (dst.is_player and 0.3 or 0.25), function() react(src, dst, done) end)
 end
 
--- One hit on every living enemy, all at once.
+-- One hit on every living enemy, all at once, then their reactions in order.
 function A.hit_all(src, base, done)
   if src.dead then return done() end
   lunge(src)
-  for _, e in ipairs(S.living()) do take_damage(e, damage(src, e, base)) end
+  local targets = S.living()
+  for _, e in ipairs(targets) do take_damage(e, damage(src, e, base)) end
   if S.check_end() then return end
-  S.wait(0.3, done)
+  S.wait(0.3, function()
+    flow.each(targets, function(e, _, next) react(src, e, next) end, done)
+  end)
+end
+
+-- Asks the player to pick a hand card (no cancel): pick(card), or
+-- pick(nil) at once if the hand is empty.
+function A.choose_hand_card(pick)
+  if #S.hand == 0 then return pick(nil) end
+  local where = S.where
+  S.where = where .. ": waiting for a card to discard"
+  S.ui.discarding = true
+  local function handler(ev)
+    local i = ev.left and game.hand_card_at(ev.x, ev.y, #S.hand)
+    if not i then return S.on_input(handler) end -- anything else does nothing
+    S.ui.discarding, S.where = false, where
+    pick(S.hand[i])
+  end
+  S.on_input(handler)
+end
+
+-- The card leaves the hand for the discard pile (nil: nothing happens).
+function A.discard(card, done)
+  if not card then return done() end
+  for i, c in ipairs(S.hand) do
+    if c == card then table.remove(S.hand, i) break end
+  end
+  S.to_discard(card)
+  S.wait(0.15, done)
 end
 
 -- One hit on a living enemy picked at random now.

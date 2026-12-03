@@ -10,7 +10,7 @@ local function decay(v, speed, dt) return game.damp(v, 0, speed, dt) end
 -- Index of the hand card that is raised: the one aimed with, or the hovered one.
 local function raised_index()
   if S.ui.targeting then return S.ui.targeting end
-  if S.ui.choosing then
+  if S.ui.choosing or S.ui.discarding then
     local mx, my = game.mouse()
     return game.hand_card_at(mx, my, #S.hand)
   end
@@ -106,7 +106,8 @@ function V.draw()
   local raised = raised_index()
   local function draw_hand_card(c)
     local info = S.card_info(c)
-    local glow = (S.ui.choosing and info.cost <= S.energy) or S.ui.targeting ~= nil and c == S.hand[S.ui.targeting]
+    local glow = (S.ui.choosing and info.cost <= S.energy) or S.ui.discarding
+      or S.ui.targeting ~= nil and c == S.hand[S.ui.targeting]
     game.draw_card(info.id, c.x, c.y, c.rot, c.scale, c.shake, 1, glow, S.energy)
   end
   for i, c in ipairs(S.hand) do
@@ -135,6 +136,7 @@ function V.draw()
   game.begin_screen()
   game.draw_top_info(S.combat_no, S.turn, #S.deck, S.ui.targeting ~= nil)
   game.draw_debug_line(debug_line())
+  if S.ui.discarding then game.draw_text("Choose a card to discard", 640, 470, 20, 230, 220, 230, 255) end
   if S.banner then game.draw_banner(S.banner.text, S.banner.progress) end
   if S.result then game.draw_end_screen(S.result.win, S.result.t) end
   game.draw_fade(S.vis.fade)
