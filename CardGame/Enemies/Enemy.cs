@@ -54,7 +54,11 @@ public abstract class Enemy
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    /// <summary>BehaviorTree: what this enemy's intents do, as a behavior subtree
+    /// (usually a Selector with one branch per intent kind). Built once per enemy
+    /// and ticked by GameplayTree on its turn, with this enemy on the blackboard
+    /// as the actor (BT.IntentIs, BT.HitPlayer... read it from there).</summary>
+    public abstract BT.Node BuildIntentTree();
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)

@@ -21,7 +21,7 @@ public class QuickBreath : Card
     // (StateStack: nothing yet)
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildEffectTree() => BT.Sequence(BT.GainEnergy(1), BT.Draw());
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)
