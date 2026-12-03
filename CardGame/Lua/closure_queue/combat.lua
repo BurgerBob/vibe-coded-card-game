@@ -54,7 +54,7 @@ function C.start_combat()
     local kind = game.enemies[W.rand(#game.enemies)]
     local hp = kind.min_hp + W.rand(kind.max_hp - kind.min_hp + 1) - 1
     local e = fighter(hp, hp, homes[2 * i - 1], homes[2 * i])
-    e.id, e.name, e.index, e.turn = kind.id, kind.name, i, 0
+    e.id, e.name, e.index, e.turn, e.thorns = kind.id, kind.name, i, 0, kind.thorns
     e.spawn, e.death, e.dead, e.intent_pop = 0, 0, false, 0
     roll_intent(e)
     S.enemies[i] = e

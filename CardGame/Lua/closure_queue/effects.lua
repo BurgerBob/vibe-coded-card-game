@@ -10,9 +10,8 @@ local fx = {}
 
 local function player() return W.S.player end
 
--- One hit, with its feedback. The caller checks that both sides are alive.
-local function hit(attacker, defender, base)
-  local damage = game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0)
+-- Damage landing on a fighter, after Block, with the hit feedback.
+local function take_damage(defender, damage)
   local absorbed = math.min(defender.block, damage)
   defender.block = defender.block - absorbed
   local lost = math.min(defender.hp, damage - absorbed)
@@ -27,6 +26,23 @@ local function hit(attacker, defender, base)
   if defender.hp <= 0 and defender ~= player() then
     defender.dead = true
     defender.death = 0.001 -- starts the fade-out (view)
+  end
+end
+
+-- Thorns (SPEC.md section 11): a reaction queued right after the hit that
+-- triggered it. Not skipped when the enemy just died: the killing hit counts.
+local function thorns(enemy)
+  return A.step(("thorns of %s"):format(enemy.name), 0.2, function()
+    take_damage(player(), enemy.thorns)
+    W.float(player().x, player().y - 110, "Thorns", C.thorns, 26)
+  end)
+end
+
+-- One hit, with its feedback. The caller checks that both sides are alive.
+local function hit(attacker, defender, base)
+  take_damage(defender, game.damage(base, attacker.strength, attacker.weak > 0, defender.vulnerable > 0))
+  if attacker == player() and (defender.thorns or 0) > 0 then
+    W.Q:next(thorns(defender))
   end
 end
 
@@ -157,6 +173,31 @@ end
 
 function fx.draw(label)
   return A.step(label or "draw a card", 0.12, draw_card)
+end
+
+-- ---- Choosing a card to discard (SPEC.md section 11) ------------------------------
+
+-- Waits for the player to pick a hand card (no cancel), discards it, pauses,
+-- then queues the actions then(cost) returns. Empty hand: then(0) at once.
+function fx.discard_chosen(after)
+  return A.await("choose a card to discard", function(fresh)
+    local S, Q = W.S, W.Q
+    if #S.hand == 0 then
+      for _, action in ipairs(after(0)) do Q:next(action) end
+      return true
+    end
+    W.V.mode = "discard"
+    if fresh or not game.left_pressed() then return false end
+    local mx, my = game.mouse()
+    local i = game.hand_card_at(mx, my, #S.hand)
+    if not i then return false end
+    local card = table.remove(S.hand, i)
+    table.insert(S.discard, card)
+    W.fly_to_discard(card)
+    Q:next(A.wait(0.15, "discarded " .. W.card_info(card).name))
+    for _, action in ipairs(after(W.card_info(card).cost)) do Q:next(action) end
+    return true
+  end)
 end
 
 return fx

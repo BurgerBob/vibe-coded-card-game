@@ -47,7 +47,7 @@ function view.animate(dt)
   end
 
   V.hovered = nil
-  if V.mode == "choose" then
+  if V.mode == "choose" or V.mode == "discard" then
     local mx, my = game.mouse()
     V.hovered = game.hand_card_at(mx, my, #S.hand)
   end
@@ -168,6 +168,7 @@ function view.draw()
 
   game.begin_screen()
   game.draw_top_info(S.combat, S.turn, #S.deck, targeting)
+  if V.mode == "discard" then game.draw_text("Choose a card to discard", 640, 470, 20, 230, 220, 230, 255) end
   game.draw_debug_line(debug_text())
   if V.banner then game.draw_banner(V.banner.text, V.banner.t / V.banner.life) end
   if V.end_screen then game.draw_end_screen(V.end_screen.win, V.end_screen.t) end

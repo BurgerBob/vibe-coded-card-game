@@ -23,4 +23,7 @@ return {
   ["Warm Up"]      = function(fx)    return { fx.gain_strength(2) } end,
   ["Blood Price"]  = function(fx)    return { fx.lose_hp(3), fx.gain_energy(2) } end,
   ["Volley"]       = function(fx)    return times(3, function() return fx.deal_random(3) end) end,
+  ["Fling"]        = function(fx, t)
+    return { fx.discard_chosen(function(cost) return { fx.deal(t, 5 * cost) } end) }
+  end,
 }
