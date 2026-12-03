@@ -306,3 +306,25 @@ et y aurait-il une autre implémentation propre au Lua ?
   passage de continuations. Autre piste : une file de fermetures.
 - En Lua, chaque style pourrait ajouter ses fonctions aux cartes depuis
   son propre fichier, au lieu des régions par style.
+
+### 15. Question : rendre les versions Lua permutables avec F1
+
+**Demande :** comment faire pour que des implémentations en Lua soient,
+comme les autres, permutables avec F1 ?
+
+**Réponse (pas de code modifié) :** embarquer Lua dans le programme C#
+plutôt que d'écrire un jeu LÖVE à part.
+- Interpréteur : NLua (vrai Lua 5.4, NuGet, DLL native fournie) ; sinon
+  MoonSharp (Lua 5.2 écrit en C#, sans DLL native, mais peu maintenu).
+- Une seule classe passerelle `GameplayLua` (`Init(style)`, `Update`,
+  `Draw`) ; de nouvelles valeurs dans l'enum `Implementation`
+  (`LuaStateMachine`, `LuaCoroutine`…) qui pointent vers
+  `CardGame/Lua/<style>/main.lua`. F1, `CG_IMPL` et le robot marchent sans
+  autre changement.
+- Le script fournit `init`, `update(dt)`, `draw`, `debug_line` ; le C#
+  lui donne seulement le code partagé neutre (`Rules`, `Input`, `Visuals`,
+  hasard, temps, catalogue des cartes et ennemis).
+- Ce que font les cartes : un fichier Lua par style, plutôt que des
+  régions dans les fichiers C#.
+- Scripts copiés à côté de l'exe par le `.csproj` (F5 dans VS 2022 reste
+  suffisant) ; une erreur Lua devient une exception C# (le robot la voit).
