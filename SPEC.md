@@ -10,15 +10,15 @@ do not matter.
 ## 1. Run and combats
 
 - **New run**: the player has 70 / 70 HP. The deck is 12 cards, each one
-  picked uniformly at random (repeats allowed) among the 15 cards of
-  section 6. Then the first combat starts.
+  picked uniformly at random (repeats allowed) among the 16 cards of
+  sections 6 and 11. Then the first combat starts.
 - **Combat start**:
   - the combat number goes up by 1 (the first combat of a run is 1);
   - the player keeps their HP; Block 0, no status, max Energy 3;
   - the draw pile is the whole deck, shuffled; hand and discard pile are
     empty;
-  - 2 or 3 enemies (equal odds), each type picked uniformly among the 5
-    types of section 7 (repeats allowed), placed left to right at
+  - 2 or 3 enemies (equal odds), each type picked uniformly among the 6
+    types of sections 7 and 11 (repeats allowed), placed left to right at
     `Visuals.EnemyHomes(count)`;
   - each enemy rolls its max HP between its two bounds (inclusive) and
     starts at full HP, with no Block or status, its turn counter at 0 and
@@ -199,3 +199,44 @@ everything goes back to how it was just before that card was played
 random draws give the same results if the card is played again. Several
 presses undo several cards, back to the start of the turn's choices.
 Nothing can be undone across an end of turn or an end of combat.
+
+## 11. Challenge: a choice inside a card, and a reaction to hits
+
+Added after the first version of every implementation, to compare what
+each style has to change. Both are already in `Card.All` / `Enemy.All`.
+
+### Fling (card)
+
+| Card | Cost | Type | Target | Effects |
+|---|---|---|---|---|
+| Fling | 1 | Attack | enemy | Choose a card in your hand and discard it. Deal 5 × its cost. |
+
+- Once Fling's energy is paid and it is in the middle of the screen, its
+  first effect asks the player to **choose a card in the hand** (Fling is
+  no longer in it). Every hand card can be chosen, affordable or not, and
+  is raised when hovered. A hint "Choose a card to discard" shows. There
+  is no cancel: right click, Escape, E, End Turn and clicks elsewhere do
+  nothing.
+- The chosen card leaves the hand and flies to the discard pile (pause
+  about 0.15 s). Then Fling deals 5 × that card's cost (a hit like any
+  other: Strength, Weak and Vulnerable apply, so a 0-cost card still
+  deals Strength damage).
+- If the hand is empty, there is nothing to choose: nothing is discarded,
+  the hit uses 0 base damage.
+- Undo (bonus) treats Fling like any other card.
+
+### Bramble (enemy)
+
+| Enemy | HP | Intents |
+|---|---|---|
+| Bramble | 28–32 | Even turns: Defend 6. Odd turns: Attack 6. |
+
+- **Thorns 3** (`Bramble.Thorns`): every time a hit of the player lands on
+  a Bramble (even fully blocked, even the hit that kills it), right after
+  that hit the player takes a thorns hit of 3: Block absorbs it, but
+  Strength, Weak and Vulnerable do not change it. Usual hit feedback on
+  the player, plus a floating text "Thorns", then a pause (about 0.2 s).
+- With a hit on several enemies (Sweep), the thorns of each Bramble hit
+  come after that hit, one after the other.
+- The thorns can kill the player: the combat then ends at once (defeat),
+  as in section 5.
