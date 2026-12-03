@@ -82,6 +82,10 @@ public abstract class Enemy
     /// and ticked by GameplayTree on its turn, with this enemy on the blackboard
     /// as the actor (BT.IntentIs, BT.HitPlayer... read it from there).</summary>
     public abstract BT.Node BuildIntentTree();
+    /// <summary>BehaviorTree: what this enemy does right after each player hit that
+    /// lands on it (SPEC 11), as a subtree run with this enemy on the blackboard as
+    /// the reactor. null: no reaction.</summary>
+    public virtual BT.Node? BuildHitReactionTree() => null;
 
     // ===== Elm (Gameplay_Elm.cs) =====
     /// <summary>Elm: what an intent of this enemy does, as plain data (ElmTo.Target

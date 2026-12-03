@@ -93,7 +93,12 @@ public class Bramble : Enemy
     };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
-    // (BehaviorTree: nothing yet)
+    public override BT.Node BuildIntentTree() => BT.Selector(
+        BT.Sequence(BT.IntentIs(IntentKind.Defend), BT.DefendSelf()),
+        BT.Sequence(BT.IntentIs(IntentKind.Attack), BT.HitPlayer()));
+
+    /// <summary>Thorns: after each player hit on it, the player takes a thorns hit.</summary>
+    public override BT.Node BuildHitReactionTree() => BT.ThornsOnPlayer(Thorns);
 
     // ===== Elm (Gameplay_Elm.cs) =====
     // (Elm: nothing yet)
