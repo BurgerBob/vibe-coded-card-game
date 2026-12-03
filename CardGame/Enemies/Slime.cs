@@ -63,5 +63,9 @@ public class Slime : Enemy
         BT.Sequence(BT.IntentIs(IntentKind.Attack), BT.HitPlayer()));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) => intent.Kind switch
+    {
+        IntentKind.AttackDebuff => [new ElmEffect.Hit(intent.Value, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 1, ElmTo.Target)],
+        _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
+    };
 }

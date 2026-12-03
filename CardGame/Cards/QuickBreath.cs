@@ -37,5 +37,5 @@ public class QuickBreath : Card
     public override BT.Node BuildEffectTree() => BT.Sequence(BT.GainEnergy(1), BT.Draw());
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.GainEnergy(1), new ElmEffect.Draw()];
 }

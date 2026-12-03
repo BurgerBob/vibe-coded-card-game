@@ -37,5 +37,5 @@ public class BloodPrice : Card
     public override BT.Node BuildEffectTree() => BT.Sequence(BT.LoseHp(3), BT.GainEnergy(2));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.LoseHp(3), new ElmEffect.GainEnergy(2)];
 }

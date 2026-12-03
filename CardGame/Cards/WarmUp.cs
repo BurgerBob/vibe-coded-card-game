@@ -34,5 +34,5 @@ public class WarmUp : Card
     public override BT.Node BuildEffectTree() => BT.Gain(StatusKind.Strength, 2);
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Apply(StatusKind.Strength, 2, ElmTo.Self)];
 }

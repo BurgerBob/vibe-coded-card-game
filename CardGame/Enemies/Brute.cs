@@ -76,5 +76,9 @@ public class Brute : Enemy
         BT.Sequence(BT.IntentIs(IntentKind.Attack), BT.HitPlayer()));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) => intent.Kind switch
+    {
+        IntentKind.Charge => [new ElmEffect.Shout("Grrr...")],
+        _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
+    };
 }

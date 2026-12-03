@@ -37,5 +37,5 @@ public class TwinCut : Card
     public override BT.Node BuildEffectTree() => BT.Sequence(BT.Deal(5), BT.Deal(5));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(5, ElmTo.Target), new ElmEffect.Hit(5, ElmTo.Target)];
 }

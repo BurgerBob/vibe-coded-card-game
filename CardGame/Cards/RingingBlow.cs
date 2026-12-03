@@ -38,5 +38,6 @@ public class RingingBlow : Card
         BT.Sequence(BT.Deal(8), BT.Apply(StatusKind.Vulnerable, 2));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [new ElmEffect.Hit(8, ElmTo.Target), new ElmEffect.Apply(StatusKind.Vulnerable, 2, ElmTo.Target)];
 }

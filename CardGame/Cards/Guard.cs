@@ -34,5 +34,5 @@ public class Guard : Card
     public override BT.Node BuildEffectTree() => BT.Block(5);
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Block(5)];
 }

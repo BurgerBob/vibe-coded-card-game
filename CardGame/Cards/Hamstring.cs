@@ -38,5 +38,6 @@ public class Hamstring : Card
         BT.Sequence(BT.Deal(4), BT.Apply(StatusKind.Weak, 2));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [new ElmEffect.Hit(4, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 2, ElmTo.Target)];
 }

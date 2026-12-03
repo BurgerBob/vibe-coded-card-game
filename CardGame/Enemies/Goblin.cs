@@ -63,5 +63,6 @@ public class Goblin : Enemy
         BT.Sequence(BT.IntentIs(IntentKind.Attack), BT.Repeat(BT.IntentHits, BT.HitPlayer()));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmIntent(Intent intent) =>
+        [.. Enumerable.Repeat<ElmEffect>(new ElmEffect.Hit(intent.Value, ElmTo.Target), intent.Hits)];
 }

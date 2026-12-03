@@ -37,5 +37,5 @@ public class ShieldBash : Card
     public override BT.Node BuildEffectTree() => BT.Sequence(BT.Block(5), BT.Deal(5));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Block(5), new ElmEffect.Hit(5, ElmTo.Target)];
 }

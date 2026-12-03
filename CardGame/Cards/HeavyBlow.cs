@@ -34,5 +34,5 @@ public class HeavyBlow : Card
     public override BT.Node BuildEffectTree() => BT.Deal(14);
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(14, ElmTo.Target)];
 }

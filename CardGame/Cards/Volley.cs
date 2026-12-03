@@ -39,5 +39,6 @@ public class Volley : Card
     public override BT.Node BuildEffectTree() => BT.Repeat(3, BT.DealToRandom(3));
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects =>
+        [.. Enumerable.Repeat<ElmEffect>(new ElmEffect.Hit(3, ElmTo.RandomEnemy), 3)];
 }

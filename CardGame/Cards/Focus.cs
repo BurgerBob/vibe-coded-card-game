@@ -37,5 +37,5 @@ public class Focus : Card
     public override BT.Node BuildEffectTree() => BT.Sequence(BT.Draw(), BT.Draw());
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Draw(), new ElmEffect.Draw()];
 }

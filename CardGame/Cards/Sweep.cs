@@ -34,5 +34,5 @@ public class Sweep : Card
     public override BT.Node BuildEffectTree() => BT.DealToAll(8);
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(8, ElmTo.EveryEnemy)];
 }

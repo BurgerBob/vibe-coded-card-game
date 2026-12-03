@@ -67,5 +67,7 @@ public abstract class Card
     public abstract BT.Node BuildEffectTree();
 
     // ===== Elm (Gameplay_Elm.cs) =====
-    // (Elm: nothing yet)
+    /// <summary>Elm: what the card does, as plain data. GameplayElm's pure update
+    /// resolves these effects one by one, in order.</summary>
+    public abstract ElmEffect[] ElmEffects { get; }
 }
