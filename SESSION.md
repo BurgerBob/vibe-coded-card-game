@@ -234,3 +234,26 @@ Pistes pour réduire le biais : une spécification indépendante du code, une
 version « idiomatique » par style, et surtout un même défi pour toutes
 (ex. une carte qui demande un choix au joueur en cours d'effet), en
 comptant ce qu'il faut modifier.
+
+### 13. Archiver, refaire les six versions d'après une spécification, défi, rapport
+
+**Demande :** garder la version actuelle dans `CardGame_Biased`, refaire
+chaque version à partir de spécifications, puis relever un défi et écrire
+un rapport de comparaison dans `README.md`.
+
+**Questions posées avant de commencer, et décisions de l'utilisateur :**
+- `CardGame_Biased` : copie figée, second projet de `CardGame.sln`. ✔
+- Cartes et ennemis : un fichier par carte / ennemi, avec une méthode par
+  style (option a). ✔
+- Variables à plat : seulement pour la machine à états ; dessin partagé
+  (fonctions pures), animation propre à chaque version. ✔
+- Chaque version écrite par un sous-agent qui n'a vu que la spécification. ✔
+- `SPEC.md` : règles, ordre du combat, retours visuels, délais indicatifs. ✔
+- Deux défis : une carte qui demande un choix en plein effet, un ennemi à
+  épines qui renvoie des dégâts. ✔
+- Annulation (Z) : bonus optionnel dans la spécification.
+- Rapport en anglais.
+
+**Travail fait :**
+- `CardGame_Biased/` : copie de la version actuelle (projet
+  `CardGame_Biased.csproj` dans `CardGame.sln`), qui ne bougera plus.

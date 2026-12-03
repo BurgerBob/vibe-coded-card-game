@@ -21,6 +21,10 @@ Slay the Spire).
 
 ## Architecture (consigne de l'utilisateur, à respecter)
 
+- `CardGame_Biased/` (projet `CardGame_Biased.csproj`) : **archive figée**
+  des six premières versions, toutes traduites de `Gameplay.cs` (d'où le
+  nom). Ne plus la modifier.
+
 - **Six implémentations de la boucle de combat**, toujours compilées
   toutes les six (pas de `#if`) :
   - `CardGame/Gameplay.cs` : machine à états. **Un gros `enum State`**,
