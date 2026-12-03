@@ -28,9 +28,9 @@ public class Brute : Enemy
     public override void ExecuteIntent()
     {
         if (Intent == IntentKind.Charge)
-            Gameplay.Say(this, "Grrr...");
+            Game.Say(this, "Grrr...");
         else
-            Gameplay.EnemyAttack(this, IntentValue);
+            Game.EnemyAttack(this, IntentValue);
     }
 
     public override void DrawBody(Vector2 c)
@@ -39,7 +39,7 @@ public class Brute : Enemy
         // Red aura while charging
         if (Intent == IntentKind.Charge && !Dead)
         {
-            float pulse = 0.5f + 0.5f * MathF.Sin(Gameplay.Time * 6f);
+            float pulse = 0.5f + 0.5f * MathF.Sin(Game.Time * 6f);
             Raylib.DrawCircleV(c, 80 + pulse * 10, Tint(new Color(255, 40, 30, (int)(40 + pulse * 40))));
         }
         // Arms

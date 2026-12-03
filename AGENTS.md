@@ -21,14 +21,30 @@ Slay the Spire).
 
 ## Architecture (consigne de l'utilisateur, à respecter)
 
-- Toute la séquence de gameplay est dans `CardGame/Gameplay.cs` : **un gros
-  `enum State`** et **toutes les variables à plat** à côté, un `Update()`
-  (un grand `switch`) et un `Draw()`.
+- **Deux implémentations de la boucle de combat**, toujours compilées toutes
+  les deux (pas de `#if`) :
+  - `CardGame/Gameplay.cs` : machine à états. **Un gros `enum State`**,
+    **toutes les variables à plat** à côté, un `Update()` (un grand
+    `switch`) et un `Draw()`.
+  - `CardGame/Gameplay_Await_Async.cs` (classe `GameplayAsync`) : la même
+    séquence écrite en async/await, utilisé à fond (`Task.WhenAll`,
+    `Task.WhenAny`, `CancellationToken`, tweens async). Variables à plat
+    aussi. Un ordonnanceur maison avance les `await` à chaque image, sur le
+    thread principal : jamais de `Task.Delay`, de `Task.Run` ni de thread.
+  - Choix au lancement : constante `StartWithAsync` dans `Program.cs` ;
+    `F1` bascule en cours de jeu (nouvelle partie).
+  - Une règle de jeu modifiée dans l'une doit l'être aussi dans l'autre.
+- Code partagé par les deux :
+  - `CardGame/Game.cs` : l'API des cartes et des ennemis (file d'actions
+    `Game.Actions`, `Game.AttackEnemy`, `Game.EnemyAttack`…), `Game.Time`,
+    `Game.Rng`, la résolution virtuelle.
+  - `CardGame/Visuals.cs` : le dessin (fonctions pures, sans état de jeu).
+    Chaque implémentation garde son propre `Draw()`, qui les appelle avec
+    ses variables.
 - Les cartes (`CardGame/Cards/`) et les ennemis (`CardGame/Enemies/`) ont
   **chacun leur fichier**, avec une classe de base à méthodes virtuelles
   (`Card`, `Enemy`). Ils ne modifient jamais l'état directement : ils
-  empilent des actions via les fonctions publiques de `Gameplay`
-  (`AttackEnemy`, `GainBlock`, `EnemyAttack`…), que `Gameplay` résout une
+  empilent des actions via `Game`, que l'implémentation active résout une
   par une avec leurs animations.
 - Nouvelle carte ou nouvel ennemi : un fichier, puis l'ajouter à
   `Card.All` / `Enemy.All`.

@@ -8,7 +8,7 @@ public enum IntentKind { Attack, AttackDebuff, Defend, Buff, Charge }
 /// <summary>
 /// Base class of every enemy. Each turn the enemy picks an intent
 /// (shown above its head), then executes it on its turn by queuing
-/// actions through the Gameplay helpers.
+/// actions through the Game helpers.
 /// </summary>
 public abstract class Enemy
 {
@@ -32,7 +32,7 @@ public abstract class Enemy
     public int IntentValue;
     public int IntentHits = 1;
 
-    // Visual state, animated by Gameplay
+    // Visual state, animated by the active gameplay implementation
     public Vector2 Home;
     public float DisplayHp, Flash, HitShake, LungeT, SpawnT, SpawnDelay, DeathT, IntentPop;
 

@@ -28,14 +28,14 @@ public class Shaman : Enemy
     public override void ExecuteIntent()
     {
         if (Intent == IntentKind.Buff)
-            Gameplay.BuffAllEnemies(StatusKind.Strength, IntentValue);
+            Game.BuffAllEnemies(StatusKind.Strength, IntentValue);
         else
-            Gameplay.EnemyAttack(this, IntentValue);
+            Game.EnemyAttack(this, IntentValue);
     }
 
     public override void DrawBody(Vector2 c)
     {
-        float glow = 0.6f + 0.4f * MathF.Sin(Gameplay.Time * 4f);
+        float glow = 0.6f + 0.4f * MathF.Sin(Game.Time * 4f);
         // Staff
         Raylib.DrawLineEx(new Vector2(c.X + 42, c.Y + 72), new Vector2(c.X + 48, c.Y - 60), 5, Tint(new Color(110, 75, 40, 255)));
         Raylib.DrawCircleV(new Vector2(c.X + 48, c.Y - 66), 14 * glow, Tint(new Color(120, 255, 160, 90)));

@@ -29,7 +29,7 @@ public class Goblin : Enemy
     public override void ExecuteIntent()
     {
         for (int i = 0; i < IntentHits; i++)
-            Gameplay.EnemyAttack(this, IntentValue);
+            Game.EnemyAttack(this, IntentValue);
     }
 
     public override void DrawBody(Vector2 c)

@@ -10,7 +10,7 @@ public class ShieldBash : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.GainBlock(5);
-        Gameplay.AttackEnemy(target!, 5);
+        Game.GainBlock(5);
+        Game.AttackEnemy(target!, 5);
     }
 }

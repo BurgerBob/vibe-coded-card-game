@@ -10,7 +10,7 @@ public class BloodPrice : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.LoseHp(3);
-        Gameplay.GainEnergy(2);
+        Game.LoseHp(3);
+        Game.GainEnergy(2);
     }
 }

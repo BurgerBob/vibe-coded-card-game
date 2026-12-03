@@ -10,6 +10,6 @@ public class Focus : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.DrawCards(2);
+        Game.DrawCards(2);
     }
 }

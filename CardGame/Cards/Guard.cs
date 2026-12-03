@@ -10,6 +10,6 @@ public class Guard : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.GainBlock(5);
+        Game.GainBlock(5);
     }
 }

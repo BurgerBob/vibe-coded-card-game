@@ -10,7 +10,7 @@ public class QuickBreath : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.GainEnergy(1);
-        Gameplay.DrawCards(1);
+        Game.GainEnergy(1);
+        Game.DrawCards(1);
     }
 }

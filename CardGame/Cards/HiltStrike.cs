@@ -10,7 +10,7 @@ public class HiltStrike : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 9);
-        Gameplay.DrawCards(1);
+        Game.AttackEnemy(target!, 9);
+        Game.DrawCards(1);
     }
 }

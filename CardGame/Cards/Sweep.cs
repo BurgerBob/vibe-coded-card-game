@@ -10,6 +10,6 @@ public class Sweep : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackAll(8);
+        Game.AttackAll(8);
     }
 }

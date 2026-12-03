@@ -28,9 +28,9 @@ public class Skeleton : Enemy
     public override void ExecuteIntent()
     {
         if (Intent == IntentKind.Attack)
-            Gameplay.EnemyAttack(this, IntentValue);
+            Game.EnemyAttack(this, IntentValue);
         else
-            Gameplay.EnemyBlock(this, IntentValue);
+            Game.EnemyBlock(this, IntentValue);
     }
 
     public override void DrawBody(Vector2 c)

@@ -10,7 +10,7 @@ public class Hamstring : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 4);
-        Gameplay.ApplyToEnemy(target!, StatusKind.Weak, 2);
+        Game.AttackEnemy(target!, 4);
+        Game.ApplyToEnemy(target!, StatusKind.Weak, 2);
     }
 }

@@ -27,14 +27,14 @@ public class Slime : Enemy
 
     public override void ExecuteIntent()
     {
-        Gameplay.EnemyAttack(this, IntentValue);
+        Game.EnemyAttack(this, IntentValue);
         if (Intent == IntentKind.AttackDebuff)
-            Gameplay.ApplyToPlayer(StatusKind.Weak, 1);
+            Game.ApplyToPlayer(StatusKind.Weak, 1);
     }
 
     public override void DrawBody(Vector2 c)
     {
-        float squish = MathF.Sin(Gameplay.Time * 3f) * 4f;
+        float squish = MathF.Sin(Game.Time * 3f) * 4f;
         var body = Tint(new Color(150, 90, 200, 230));
         Raylib.DrawEllipse((int)c.X, (int)(c.Y + 35), 62 + squish, 38 - squish * 0.5f, body);
         Raylib.DrawCircleV(new Vector2(c.X, c.Y + 12 + squish * 0.5f), 42 - squish * 0.3f, body);

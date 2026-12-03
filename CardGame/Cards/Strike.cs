@@ -10,6 +10,6 @@ public class Strike : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 6);
+        Game.AttackEnemy(target!, 6);
     }
 }

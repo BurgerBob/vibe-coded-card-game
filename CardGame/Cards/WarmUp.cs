@@ -10,6 +10,6 @@ public class WarmUp : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.ApplyToPlayer(StatusKind.Strength, 2);
+        Game.ApplyToPlayer(StatusKind.Strength, 2);
     }
 }

@@ -10,7 +10,7 @@ public class TwinCut : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 5);
-        Gameplay.AttackEnemy(target!, 5);
+        Game.AttackEnemy(target!, 5);
+        Game.AttackEnemy(target!, 5);
     }
 }

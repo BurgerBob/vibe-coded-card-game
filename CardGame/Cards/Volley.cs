@@ -11,6 +11,6 @@ public class Volley : Card
     public override void Play(Enemy? target)
     {
         for (int i = 0; i < 3; i++)
-            Gameplay.AttackRandom(3);
+            Game.AttackRandom(3);
     }
 }

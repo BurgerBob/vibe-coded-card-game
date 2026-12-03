@@ -10,6 +10,6 @@ public class HeavyBlow : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 14);
+        Game.AttackEnemy(target!, 14);
     }
 }

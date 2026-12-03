@@ -111,3 +111,35 @@ dépôt distant).
 - Choix de la version : une constante dans `Program.cs`, plus une touche
   (F1) pour basculer en jeu. Pas de `#if` : les deux versions sont toujours
   compilées.
+
+### 8. Demande : « Partagé, code-le »
+
+**Fait :**
+- `Game.cs` (nouveau, commun) : l'API des cartes et des ennemis (file
+  d'actions), `Time`, `Rng`, la résolution virtuelle. Les cartes et les
+  ennemis appellent `Game.` au lieu de `Gameplay.`.
+- `Visuals.cs` (nouveau, commun) : tout le dessin, en fonctions sans état.
+- `Gameplay.cs` : même machine à états qu'avant, qui s'appuie maintenant sur
+  `Game` et `Visuals`.
+- `Gameplay_Await_Async.cs` (classe `GameplayAsync`) : la boucle de combat
+  écrite comme du code séquentiel (`RunAsync` → `CombatAsync` →
+  `PlayerTurnAsync` / `EnemyTurnAsync`), sans enum d'état. Ce qu'elle
+  utilise :
+  - un ordonnanceur maison (`Wait`, `NextFrame`, `Until`, `Tween`) qui
+    complète les `await` à chaque image, sur le thread principal ;
+  - `Task.WhenAll` : apparition des ennemis, défausse de la main, coup sur
+    tous les ennemis en vague ;
+  - `Task.WhenAny` : carte cliquée ou fin du tour, ennemi choisi ou ciblage
+    annulé ;
+  - `CancellationToken` : un combat terminé est annulé, ce qui arrête toute
+    sa séquence ;
+  - animations lancées sans attendre (`Fire`), dont les erreurs remontent
+    quand même.
+- `Program.cs` : constante `StartWithAsync` pour choisir au lancement, `F1`
+  pour basculer en jeu, nom de la version affiché en haut à droite.
+- Testé avec un pilote automatique temporaire (clics simulés, captures,
+  retiré ensuite), sur les deux versions : ciblage, coups, tour ennemi,
+  victoire, défaite, nouvelle partie, bascule. Aucune exception, aucun
+  avertissement de compilation.
+- `AGENTS.md` et `README.md` mis à jour (deux implémentations, code
+  partagé, F1).

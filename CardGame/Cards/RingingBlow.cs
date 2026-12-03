@@ -10,7 +10,7 @@ public class RingingBlow : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.AttackEnemy(target!, 8);
-        Gameplay.ApplyToEnemy(target!, StatusKind.Vulnerable, 2);
+        Game.AttackEnemy(target!, 8);
+        Game.ApplyToEnemy(target!, StatusKind.Vulnerable, 2);
     }
 }

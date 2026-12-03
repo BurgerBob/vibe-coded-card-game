@@ -10,6 +10,6 @@ public class Bulwark : Card
 
     public override void Play(Enemy? target)
     {
-        Gameplay.GainBlock(12);
+        Game.GainBlock(12);
     }
 }

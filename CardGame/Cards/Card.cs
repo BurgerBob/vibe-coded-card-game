@@ -8,7 +8,7 @@ public enum CardTarget { None, Enemy }
 
 /// <summary>
 /// Base class of every card. A card never changes the game state directly:
-/// Play() queues actions through the Gameplay helpers, and Gameplay resolves
+/// Play() queues actions through the Game helpers, and the active gameplay resolves
 /// them one by one with their animations.
 /// </summary>
 public abstract class Card
@@ -22,7 +22,7 @@ public abstract class Card
     /// <summary>Queues the card's effects. target is null unless Target == Enemy.</summary>
     public abstract void Play(Enemy? target);
 
-    // Visual state, animated by Gameplay.
+    // Visual state, animated by the active gameplay implementation.
     public Vector2 Pos;
     public float Rot;
     public float Scale = 1f;
