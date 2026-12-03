@@ -18,7 +18,12 @@ public class Volley : Card
     // (IteratorYield: nothing yet)
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackEffects(StateStack.Foe? target) => new StateStack.State[]
+    {
+        new StateStack.HitRandomEnemy(3),
+        new StateStack.HitRandomEnemy(3),
+        new StateStack.HitRandomEnemy(3),
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     // (BehaviorTree: nothing yet)

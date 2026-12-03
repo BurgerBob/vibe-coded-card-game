@@ -49,7 +49,8 @@ public abstract class Enemy
     // (IteratorYield: nothing yet)
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    /// <summary>StateStack: the effect states this enemy pushes, in order, to carry out its intent.</summary>
+    public abstract StateStack.State[] StackIntent(StateStack.Foe self, Intent intent);
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     // (BehaviorTree: nothing yet)

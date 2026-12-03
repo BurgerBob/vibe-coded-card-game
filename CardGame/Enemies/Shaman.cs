@@ -43,7 +43,11 @@ public class Shaman : Enemy
     // (IteratorYield: nothing yet)
 
     // ===== StateStack (Gameplay_State_Stack.cs) =====
-    // (StateStack: nothing yet)
+    public override StateStack.State[] StackIntent(StateStack.Foe self, Intent intent) => intent.Kind switch
+    {
+        IntentKind.Buff => new StateStack.State[] { new StateStack.BuffEnemies(self, intent.Value) },
+        _ => new StateStack.State[] { new StateStack.HitPlayer(self, intent.Value) },
+    };
 
     // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
     // (BehaviorTree: nothing yet)
