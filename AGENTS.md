@@ -25,52 +25,51 @@ Slay the Spire).
   des six premières versions, toutes traduites de `Gameplay.cs` (d'où le
   nom). Ne plus la modifier.
 
-- **Six implémentations de la boucle de combat**, toujours compilées
-  toutes les six (pas de `#if`) :
-  - `CardGame/Gameplay.cs` : machine à états. **Un gros `enum State`**,
-    **toutes les variables à plat** à côté, un `Update()` (un grand
-    `switch`) et un `Draw()`.
-  - `CardGame/Gameplay_Await_Async.cs` (classe `GameplayAsync`) : la même
-    séquence écrite en async/await, utilisé à fond (`Task.WhenAll`,
-    `Task.WhenAny`, `CancellationToken`, tweens async). Variables à plat
-    aussi. Un ordonnanceur maison avance les `await` à chaque image, sur le
-    thread principal : jamais de `Task.Delay`, de `Task.Run` ni de thread.
-  - `CardGame/Gameplay_Iterator_Yield.cs` (classe `GameplayYield`) : la même
-    séquence en coroutines (itérateurs `yield return`) : attendre une image,
-    des secondes, une condition, une sous-routine, `All` (en parallèle),
-    `Race` (la première qui finit). Un petit exécuteur de coroutines les
-    avance à chaque image ; arrêter une routine exécute ses `finally`.
-  - `CardGame/Gameplay_State_Stack.cs` (classe `GameplayStateStack`) :
-    automate à pile. Une classe imbriquée par état (`Enter` / `Update` /
-    `Exit` / `Resume`), une pile avec `Push` / `Pop` / `Replace` /
-    `ResetTo` (le ciblage est empilé par-dessus le choix de carte).
-  - `CardGame/Gameplay_Behavior_Tree.cs` (classe `GameplayTree`) : arbre de
-    comportement. La séquence est décrite comme des données (`Sequence`,
-    `Selector`, `Race`, `Repeat`, `Wait`, `Tween`, `Label`…), construite
-    une fois puis « tickée » à chaque image. Variables à plat.
-  - `CardGame/Gameplay_Elm.cs` (classe `GameplayElm`) : architecture Elm.
-    Un modèle immuable (`record`, listes immuables), des messages, un
-    `Update` pur qui renvoie le nouveau modèle et des effets (appliqués par
-    la coquille), le hasard tiré d'une graine du modèle. `Z` annule la
-    dernière carte jouée.
+- **`SPEC.md`** : ce que la boucle de combat doit faire (règles, ordre,
+  retours visuels), sans rien dire de l'organisation du code. C'est la
+  référence de toutes les implémentations (pas l'une d'elles).
+- **Six implémentations de la boucle de combat** dans `CardGame/`, toujours
+  compilées toutes les six (pas de `#if`), chacune écrite d'après
+  `SPEC.md` dans son style :
+  - `Gameplay.cs` (classe `Gameplay`) : machine à états. **Un gros
+    `enum State`**, **toutes les variables à plat** à côté, un `Update()`
+    (un grand `switch`) et un `Draw()`. Cette contrainte ne vaut que pour
+    elle.
+  - `Gameplay_Await_Async.cs` (`GameplayAsync`) : async/await utilisé à
+    fond, avancé à chaque image sur le thread principal (jamais de
+    `Task.Delay`, de `Task.Run` ni de thread).
+  - `Gameplay_Iterator_Yield.cs` (`GameplayYield`) : coroutines
+    (itérateurs `yield return`).
+  - `Gameplay_State_Stack.cs` (`GameplayStateStack`) : automate à pile
+    (un objet par état, `Push` / `Pop`).
+  - `Gameplay_Behavior_Tree.cs` (`GameplayTree`) : arbre de comportement,
+    la séquence décrite comme des données.
+  - `Gameplay_Elm.cs` (`GameplayElm`) : architecture Elm (modèle immuable,
+    `Update` pur, effets).
   - Choix au lancement : constante `StartWith` dans `Program.cs` ; `F1`
     passe à la suivante en cours de jeu (nouvelle partie).
-  - Une règle de jeu modifiée dans l'une doit l'être aussi dans les cinq
-    autres.
-- Code partagé par toutes :
-  - `CardGame/Game.cs` : l'API des cartes et des ennemis (file d'actions
-    `Game.Actions`, `Game.AttackEnemy`, `Game.EnemyAttack`…), `Game.Time`,
-    `Game.Rng`, la résolution virtuelle.
-  - `CardGame/Visuals.cs` : le dessin (fonctions pures, sans état de jeu).
-    Chaque implémentation garde son propre `Draw()`, qui les appelle avec
-    ses variables.
+  - Une règle de jeu modifiée : la changer dans `SPEC.md`, puis dans les
+    six implémentations.
+- Code partagé, **neutre** (il ne doit favoriser aucun style) :
+  - `Game.cs` : `Game.Time`, `Game.Rng`, la taille d'écran, et `Rules`
+    (constantes et formule de dégâts).
+  - `Input.cs` : l'entrée de l'image (souris, clics, touches). Les
+    implémentations ne lisent l'entrée que là, pour que le robot de test
+    puisse jouer.
+  - `Visuals.cs` : le dessin et la mise en page, fonctions pures qui
+    prennent des valeurs. Chaque implémentation anime à sa façon.
 - Les cartes (`CardGame/Cards/`) et les ennemis (`CardGame/Enemies/`) ont
-  **chacun leur fichier**, avec une classe de base à méthodes virtuelles
-  (`Card`, `Enemy`). Ils ne modifient jamais l'état directement : ils
-  empilent des actions via `Game`, que l'implémentation active résout une
-  par une avec leurs animations.
-- Nouvelle carte ou nouvel ennemi : un fichier, puis l'ajouter à
-  `Card.All` / `Enemy.All`.
+  **chacun leur fichier**, avec une classe de base (`Card`, `Enemy`) qui
+  dit ce qu'ils sont (nom, coût, intentions, dessin). Ce qu'ils **font**
+  est écrit **une fois par style**, dans la région de ce style
+  (`// ===== Elm (Gameplay_Elm.cs) =====`…) du fichier de la carte ou de
+  l'ennemi et de la classe de base. Une implémentation ne touche que ses
+  régions et son fichier.
+- Nouvelle carte ou nouvel ennemi : un fichier (avec les six régions),
+  l'ajouter à `Card.All` / `Enemy.All`, puis l'écrire dans chaque style.
+- **Robot de test** : `CG_BOT=<secondes>` (et `CG_IMPL=<nom>`) lance un
+  robot qui clique au hasard, prend des captures et écrit `bot.log` dans le
+  dossier courant (voir le haut de `Program.cs`).
 
 ## Règles
 

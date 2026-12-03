@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace CardGame;
 
 public enum CardKind { Attack, Skill }
@@ -7,9 +5,9 @@ public enum CardKind { Attack, Skill }
 public enum CardTarget { None, Enemy }
 
 /// <summary>
-/// Base class of every card. A card never changes the game state directly:
-/// Play() queues actions through the Game helpers, and the active gameplay resolves
-/// them one by one with their animations.
+/// Base class of every card: what the card is (SPEC.md section 6). What it
+/// does is written once per gameplay implementation, each in its own region
+/// below and in every card file, in the style of that implementation.
 /// </summary>
 public abstract class Card
 {
@@ -19,16 +17,7 @@ public abstract class Card
     public virtual CardKind Kind => CardKind.Skill;
     public virtual CardTarget Target => CardTarget.None;
 
-    /// <summary>Queues the card's effects. target is null unless Target == Enemy.</summary>
-    public abstract void Play(Enemy? target);
-
-    // Visual state, animated by the active gameplay implementation.
-    public Vector2 Pos;
-    public float Rot;
-    public float Scale = 1f;
-    public float Shake;
-
-    /// <summary>Every card of the game. The starting deck is drawn from this list.</summary>
+    /// <summary>Every card of the game. The deck is drawn from this list.</summary>
     public static readonly Func<Card>[] All =
     {
         () => new Strike(),
@@ -47,4 +36,22 @@ public abstract class Card
         () => new BloodPrice(),
         () => new Volley(),
     };
+
+    // ===== StateMachine (Gameplay.cs) =====
+    // (StateMachine: nothing yet)
+
+    // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
+    // (AwaitAsync: nothing yet)
+
+    // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
+    // (IteratorYield: nothing yet)
+
+    // ===== StateStack (Gameplay_State_Stack.cs) =====
+    // (StateStack: nothing yet)
+
+    // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
+    // (BehaviorTree: nothing yet)
+
+    // ===== Elm (Gameplay_Elm.cs) =====
+    // (Elm: nothing yet)
 }

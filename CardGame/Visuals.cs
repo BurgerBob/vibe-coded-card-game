@@ -3,19 +3,10 @@ using Raylib_cs;
 
 namespace CardGame;
 
-public class FloatingText
-{
-    public Vector2 Pos;
-    public string Text = "";
-    public Color Color;
-    public float Size;
-    public float Time;
-    public float Life = 1.1f;
-}
-
 /// <summary>
-/// Drawing shared by both gameplay implementations. Pure functions: they
-/// draw what they are given and keep no game state.
+/// Drawing and layout shared by every gameplay implementation. Pure
+/// functions: they draw what they are given and keep no game state.
+/// How things move (animation) is up to each implementation.
 /// </summary>
 public static class Visuals
 {
@@ -89,38 +80,20 @@ public static class Visuals
         return -1;
     }
 
-    public static Enemy? EnemyAt(Vector2 mouse, List<Enemy> enemies)
-    {
-        Enemy? found = null;
-        foreach (var e in enemies)
-        {
-            if (e.Dead) continue;
-            var r = new Rectangle(e.Home.X - 75, e.Home.Y - 100, 150, 190);
-            if (Raylib.CheckCollisionPointRec(mouse, r))
-                found = e;
-        }
-        return found;
-    }
+    /// <summary>Is the mouse over the enemy standing at home? (Dead enemies cannot be hovered: check it yourself.)</summary>
+    public static bool EnemyHitTest(Vector2 mouse, Vector2 home) =>
+        Raylib.CheckCollisionPointRec(mouse, new Rectangle(home.X - 75, home.Y - 100, 150, 190));
 
-    /// <summary>Hand cards glide to their slot; the raised one (hovered or selected) goes up and grows.</summary>
-    public static void AnimateHand(List<Card> hand, int raised, float dt)
+    /// <summary>Where the enemies stand, left to right, for 2 or 3 enemies.</summary>
+    public static Vector2[] EnemyHomes(int count) => count == 2
+        ? new[] { new Vector2(820, 330), new Vector2(1060, 330) }
+        : new[] { new Vector2(730, 330), new Vector2(910, 330), new Vector2(1090, 330) };
+
+    /// <summary>Where a hand card goes when hovered or selected: up, upright, bigger.</summary>
+    public static (Vector2 pos, float rot, float scale) RaisedLayout(int i, int n)
     {
-        for (int i = 0; i < hand.Count; i++)
-        {
-            var c = hand[i];
-            var (p, rot) = HandLayout(i, hand.Count);
-            float scale = 1f;
-            if (i == raised)
-            {
-                p.Y = ScreenH - CardH * HoverScale / 2 - 12;
-                rot = 0;
-                scale = HoverScale;
-            }
-            c.Pos = Damp(c.Pos, p, 14, dt);
-            c.Rot = Damp(c.Rot, rot, 14, dt);
-            c.Scale = Damp(c.Scale, scale, 14, dt);
-            c.Shake = Math.Max(0, c.Shake - dt * 2.5f);
-        }
+        var (p, _) = HandLayout(i, n);
+        return (new Vector2(p.X, ScreenH - CardH * HoverScale / 2 - 12), 0, HoverScale);
     }
 
     // ---- Frame --------------------------------------------------------------
@@ -204,13 +177,16 @@ public static class Visuals
     }
 
     /// <param name="intentDamage">Damage of the intent after Strength / Weak / Vulnerable (attacks only).</param>
-    public static void DrawEnemy(Enemy e, int index, bool targeted, int intentDamage)
+    public static void DrawEnemy(Enemy kind, in EnemyLook e)
     {
+        bool targeted = e.Targeted;
+        int index = e.Index;
+        int intentDamage = e.IntentDamage;
         if (e.DeathT >= 1) return;
         float alpha = Math.Clamp(e.SpawnT, 0, 1) * (1 - e.DeathT);
         float drop = (1 - EaseOutBack(e.SpawnT)) * -80;
         float lungeAmount = e.LungeT > 0 ? MathF.Sin(e.LungeT * MathF.PI) : 0;
-        var lunge = e.IsAttacking ? new Vector2(-70 * lungeAmount, 0) : new Vector2(0, -25 * lungeAmount);
+        var lunge = e.Intent.IsAttack ? new Vector2(-70 * lungeAmount, 0) : new Vector2(0, -25 * lungeAmount);
         float shake = MathF.Sin(Game.Time * 60) * e.HitShake * 9;
         float bob = MathF.Sin(Game.Time * 2.2f + index * 1.7f) * 4;
         var center = e.Home + new Vector2(shake, drop + bob + e.DeathT * 30) + lunge;
@@ -231,25 +207,25 @@ public static class Visuals
             }
         }
 
-        e.DrawBody(center);
+        kind.DrawBody(center, e);
 
         if (e.Dead) return;
-        DrawText(e.Name, e.Home + new Vector2(0, 88), 20, Raylib.Fade(Color.White, alpha * 0.8f));
+        DrawText(kind.Name, e.Home + new Vector2(0, 88), 20, Raylib.Fade(Color.White, alpha * 0.8f));
         DrawHealthBar(e.Home + new Vector2(0, 112), e.Hp, e.MaxHp, e.DisplayHp, e.Block, alpha);
         DrawStatuses(e.Home + new Vector2(0, 140), e.Strength, e.Weak, e.Vulnerable, alpha);
         DrawIntent(e, alpha, intentDamage);
     }
 
-    static void DrawIntent(Enemy e, float alpha, int damage)
+    static void DrawIntent(in EnemyLook e, float alpha, int damage)
     {
         var pos = e.Home + new Vector2(0, -125 + MathF.Sin(Game.Time * 3 + e.Home.X) * 5);
         float scale = 1 + e.IntentPop * 0.5f;
         string text;
         Color col;
-        switch (e.Intent)
+        switch (e.Intent.Kind)
         {
             case IntentKind.Attack:
-                text = e.IntentHits > 1 ? $"ATK {damage}x{e.IntentHits}" : $"ATK {damage}";
+                text = e.Intent.Hits > 1 ? $"ATK {damage}x{e.Intent.Hits}" : $"ATK {damage}";
                 col = new Color(220, 60, 60, 255);
                 break;
             case IntentKind.AttackDebuff:
@@ -257,11 +233,11 @@ public static class Visuals
                 col = new Color(190, 70, 160, 255);
                 break;
             case IntentKind.Defend:
-                text = $"DEF {e.IntentValue}";
+                text = $"DEF {e.Intent.Value}";
                 col = new Color(70, 130, 220, 255);
                 break;
             case IntentKind.Buff:
-                text = $"BUFF +{e.IntentValue} STR";
+                text = $"BUFF +{e.Intent.Value} STR";
                 col = new Color(70, 170, 90, 255);
                 break;
             default:
@@ -392,17 +368,6 @@ public static class Visuals
 
     // ---- Cards --------------------------------------------------------------
 
-    /// <summary>Draws the hand (raised card last, on top) and the cards flying to the discard pile.</summary>
-    public static void DrawHand(List<Card> hand, int raised, IEnumerable<Card> flying, Func<Card, bool> playable, int energy)
-    {
-        foreach (var c in flying)
-            DrawCard(c, 1, false, energy);
-        for (int i = 0; i < hand.Count; i++)
-            if (i != raised)
-                DrawCard(hand[i], 1, playable(hand[i]), energy);
-        if (raised >= 0 && raised < hand.Count)
-            DrawCard(hand[raised], 1, playable(hand[raised]), energy);
-    }
 
     /// <summary>Draws a rectangle of size (w, h) whose center is at local offset (lx, ly) from the card center, rotated with the card.</summary>
     static void CardRect(Vector2 pos, float rot, float lx, float ly, float w, float h, Color col)
@@ -416,11 +381,11 @@ public static class Visuals
         Raylib.DrawTextPro(font, text, pos, new Vector2(ts.X / 2 - lx, ts.Y / 2 - ly), rot, size, 1, col);
     }
 
-    public static void DrawCard(Card c, float alpha, bool glow, int energy)
+    /// <summary>Draws a card. shake: 0 = still, 1 = shaking hard. glow: highlighted (playable, or being played).
+    /// energy: the cost turns red when above it.</summary>
+    public static void DrawCard(Card c, Vector2 cardPos, float rot, float s, float shake, float alpha, bool glow, int energy)
     {
-        float s = c.Scale;
-        float rot = c.Rot;
-        var pos = c.Pos + new Vector2(MathF.Sin(Game.Time * 70) * c.Shake * 10, 0);
+        var pos = cardPos + new Vector2(MathF.Sin(Game.Time * 70) * shake * 10, 0);
         float w = CardW * s, h = CardH * s;
         bool attack = c.Kind == CardKind.Attack;
         var frame = attack ? new Color(150, 50, 45, 255) : new Color(45, 85, 150, 255);
@@ -525,14 +490,20 @@ public static class Visuals
 
     // ---- Effects ------------------------------------------------------------
 
-    public static void DrawFloatingText(FloatingText t)
+    /// <summary>A floating text (damage number, "+5 Block"...). age goes from 0 to life (about 1.1 s);
+    /// the text is expected to rise slowly (about 45 px/s) as it ages.</summary>
+    public static void DrawFloatingText(Vector2 pos, string text, Color color, float size, float age, float life = 1.1f)
     {
-        float k = t.Time / t.Life;
+        float k = age / life;
         float alpha = 1 - k * k;
-        float pop = 1 + 0.6f * Math.Max(0, 1 - t.Time * 7);
-        DrawText(t.Text, t.Pos + new Vector2(2, 3), t.Size * pop, Raylib.Fade(Color.Black, alpha * 0.7f));
-        DrawText(t.Text, t.Pos, t.Size * pop, Raylib.Fade(t.Color, alpha));
+        float pop = 1 + 0.6f * Math.Max(0, 1 - age * 7);
+        DrawText(text, pos + new Vector2(2, 3), size * pop, Raylib.Fade(Color.Black, alpha * 0.7f));
+        DrawText(text, pos, size * pop, Raylib.Fade(color, alpha));
     }
+
+    /// <summary>Small line under the top info: where the combat is, in the words of the implementation.</summary>
+    public static void DrawDebugLine(string text) =>
+        DrawTextLeft(text, new Vector2(16, 38), 16, new Color(170, 160, 190, 255));
 
     /// <summary>Turn banner. progress goes from 0 to 1 over its life: slides in, holds, slides out.</summary>
     public static void DrawBanner(string text, float progress)

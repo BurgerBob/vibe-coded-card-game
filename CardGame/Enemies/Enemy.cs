@@ -5,10 +5,17 @@ namespace CardGame;
 
 public enum IntentKind { Attack, AttackDebuff, Defend, Buff, Charge }
 
+/// <summary>What an enemy will do on its turn (SPEC.md section 7). Hits: for Attack only.</summary>
+public readonly record struct Intent(IntentKind Kind, int Value, int Hits = 1)
+{
+    public bool IsAttack => Kind is IntentKind.Attack or IntentKind.AttackDebuff;
+}
+
 /// <summary>
-/// Base class of every enemy. Each turn the enemy picks an intent
-/// (shown above its head), then executes it on its turn by queuing
-/// actions through the Game helpers.
+/// Base class of every enemy type: what it is, how it picks its intents and
+/// how it looks. What an intent does when it executes is written once per
+/// gameplay implementation, each in its own region below and in every enemy
+/// file, in the style of that implementation.
 /// </summary>
 public abstract class Enemy
 {
@@ -16,50 +23,11 @@ public abstract class Enemy
     public abstract int MinHp { get; }
     public abstract int MaxHpRoll { get; }
 
-    /// <summary>Picks the next intent. Called at spawn and after each enemy turn.</summary>
-    public abstract void ChooseIntent(Random rng);
+    /// <summary>The intent for this turn of the enemy (turn = 0 at spawn, +1 after each enemy turn).</summary>
+    public abstract Intent NextIntent(int turn, Random rng);
 
-    /// <summary>Queues the actions of the current intent.</summary>
-    public abstract void ExecuteIntent();
-
-    /// <summary>Draws the enemy body around center. Use Tint() on every color.</summary>
-    public abstract void DrawBody(Vector2 center);
-
-    // Game state
-    public int Hp, MaxHp, Block, Strength, Weak, Vulnerable, Turn;
-    public bool Dead;
-    public IntentKind Intent;
-    public int IntentValue;
-    public int IntentHits = 1;
-
-    // Visual state, animated by the active gameplay implementation
-    public Vector2 Home;
-    public float DisplayHp, Flash, HitShake, LungeT, SpawnT, SpawnDelay, DeathT, IntentPop;
-
-    public bool IsAttacking => Intent is IntentKind.Attack or IntentKind.AttackDebuff;
-
-    public void Init(Random rng, Vector2 home, float spawnDelay)
-    {
-        MaxHp = rng.Next(MinHp, MaxHpRoll + 1);
-        Hp = MaxHp;
-        DisplayHp = MaxHp;
-        Home = home;
-        SpawnDelay = spawnDelay;
-        Turn = 0;
-        ChooseIntent(rng);
-    }
-
-    /// <summary>Applies the hit flash (white) and spawn / death fade to a color.</summary>
-    public Color Tint(Color c)
-    {
-        float f = Math.Clamp(Flash, 0f, 1f);
-        float alpha = Math.Clamp(SpawnT, 0f, 1f) * (1f - Math.Clamp(DeathT, 0f, 1f));
-        return new Color(
-            (byte)(c.R + (255 - c.R) * f),
-            (byte)(c.G + (255 - c.G) * f),
-            (byte)(c.B + (255 - c.B) * f),
-            (byte)(c.A * alpha));
-    }
+    /// <summary>Draws the body around center. Use look.Tint() on every color.</summary>
+    public abstract void DrawBody(Vector2 center, in EnemyLook look);
 
     /// <summary>Every enemy type. Each combat spawns 2 or 3 of them at random.</summary>
     public static readonly Func<Enemy>[] All =
@@ -70,4 +38,53 @@ public abstract class Enemy
         () => new Shaman(),
         () => new Brute(),
     };
+
+    // ===== StateMachine (Gameplay.cs) =====
+    // (StateMachine: nothing yet)
+
+    // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
+    // (AwaitAsync: nothing yet)
+
+    // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
+    // (IteratorYield: nothing yet)
+
+    // ===== StateStack (Gameplay_State_Stack.cs) =====
+    // (StateStack: nothing yet)
+
+    // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
+    // (BehaviorTree: nothing yet)
+
+    // ===== Elm (Gameplay_Elm.cs) =====
+    // (Elm: nothing yet)
+}
+
+/// <summary>Everything Visuals.DrawEnemy needs to draw one enemy, this frame.</summary>
+public struct EnemyLook
+{
+    public Vector2 Home;
+    public int Index;               // position in the row, for the idle bob
+    public int Hp, MaxHp, Block, Strength, Weak, Vulnerable;
+    public float DisplayHp;         // pale part of the health bar, follows Hp smoothly
+    public Intent Intent;
+    public int IntentDamage;        // Rules.Damage of the intent, for attacks
+    public float IntentPop;         // 0..1, the intent label grows
+    public float Flash;             // 0..1, white flash when hit
+    public float HitShake;          // 0..1, shake when hit
+    public float LungeT;            // 0 = none, then 0..1 during the lunge
+    public float SpawnT;            // 0..1, drop-in at combat start (1 = in place)
+    public float DeathT;            // 0..1, fade-out once dead (1 = gone)
+    public bool Dead;
+    public bool Targeted;           // reticle
+
+    /// <summary>Applies the hit flash (white) and spawn / death fade to a color.</summary>
+    public readonly Color Tint(Color c)
+    {
+        float f = Math.Clamp(Flash, 0f, 1f);
+        float alpha = Math.Clamp(SpawnT, 0f, 1f) * (1f - Math.Clamp(DeathT, 0f, 1f));
+        return new Color(
+            (byte)(c.R + (255 - c.R) * f),
+            (byte)(c.G + (255 - c.G) * f),
+            (byte)(c.B + (255 - c.B) * f),
+            (byte)(c.A * alpha));
+    }
 }

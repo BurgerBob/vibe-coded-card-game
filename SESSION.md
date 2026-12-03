@@ -257,3 +257,9 @@ un rapport de comparaison dans `README.md`.
 **Travail fait :**
 - `CardGame_Biased/` : copie de la version actuelle (projet
   `CardGame_Biased.csproj` dans `CardGame.sln`), qui ne bougera plus.
+- `SPEC.md` : la spécification du combat, sans vocabulaire d'états.
+- Code partagé rendu neutre : plus de file d'actions commune ; `Rules`
+  (formule de dégâts), `Input` (entrée lisible par un robot), `Visuals`
+  qui dessine des valeurs ; cartes et ennemis réduits à ce qu'ils sont,
+  avec une région vide par style ; intentions d'ennemis en fonctions pures.
+- Six squelettes vides, et un robot de test dans `Program.cs` (`CG_BOT`).

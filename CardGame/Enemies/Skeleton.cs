@@ -10,33 +10,13 @@ public class Skeleton : Enemy
     public override int MinHp => 30;
     public override int MaxHpRoll => 34;
 
-    public override void ChooseIntent(Random rng)
-    {
-        IntentHits = 1;
-        if (Turn % 2 == 0)
-        {
-            Intent = IntentKind.Attack;
-            IntentValue = 8;
-        }
-        else
-        {
-            Intent = IntentKind.Defend;
-            IntentValue = 7;
-        }
-    }
+    public override Intent NextIntent(int turn, Random rng) =>
+        turn % 2 == 0 ? new Intent(IntentKind.Attack, 8) : new Intent(IntentKind.Defend, 7);
 
-    public override void ExecuteIntent()
+    public override void DrawBody(Vector2 c, in EnemyLook look)
     {
-        if (Intent == IntentKind.Attack)
-            Game.EnemyAttack(this, IntentValue);
-        else
-            Game.EnemyBlock(this, IntentValue);
-    }
-
-    public override void DrawBody(Vector2 c)
-    {
-        var bone = Tint(new Color(225, 220, 200, 255));
-        var hole = Tint(new Color(30, 25, 30, 255));
+        var bone = look.Tint(new Color(225, 220, 200, 255));
+        var hole = look.Tint(new Color(30, 25, 30, 255));
         // Spine and ribs
         Raylib.DrawLineEx(new Vector2(c.X, c.Y - 20), new Vector2(c.X, c.Y + 60), 6, bone);
         for (int i = 0; i < 4; i++)
@@ -52,11 +32,29 @@ public class Skeleton : Enemy
         Raylib.DrawRectangle((int)c.X - 14, (int)c.Y - 30, 28, 14, bone);
         Raylib.DrawCircleV(new Vector2(c.X - 10, c.Y - 47), 7, hole);
         Raylib.DrawCircleV(new Vector2(c.X + 10, c.Y - 47), 7, hole);
-        Raylib.DrawCircleV(new Vector2(c.X - 10, c.Y - 47), 2, Tint(new Color(255, 80, 60, 255)));
-        Raylib.DrawCircleV(new Vector2(c.X + 10, c.Y - 47), 2, Tint(new Color(255, 80, 60, 255)));
+        Raylib.DrawCircleV(new Vector2(c.X - 10, c.Y - 47), 2, look.Tint(new Color(255, 80, 60, 255)));
+        Raylib.DrawCircleV(new Vector2(c.X + 10, c.Y - 47), 2, look.Tint(new Color(255, 80, 60, 255)));
         // Shield, raised higher when defending
-        float shieldY = Intent == IntentKind.Defend ? c.Y - 10 : c.Y + 15;
-        Raylib.DrawRectangle((int)c.X - 62, (int)shieldY, 34, 46, Tint(new Color(120, 80, 45, 255)));
-        Raylib.DrawRectangleLines((int)c.X - 62, (int)shieldY, 34, 46, Tint(new Color(170, 170, 180, 255)));
+        float shieldY = look.Intent.Kind == IntentKind.Defend ? c.Y - 10 : c.Y + 15;
+        Raylib.DrawRectangle((int)c.X - 62, (int)shieldY, 34, 46, look.Tint(new Color(120, 80, 45, 255)));
+        Raylib.DrawRectangleLines((int)c.X - 62, (int)shieldY, 34, 46, look.Tint(new Color(170, 170, 180, 255)));
     }
+
+    // ===== StateMachine (Gameplay.cs) =====
+    // (StateMachine: nothing yet)
+
+    // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
+    // (AwaitAsync: nothing yet)
+
+    // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
+    // (IteratorYield: nothing yet)
+
+    // ===== StateStack (Gameplay_State_Stack.cs) =====
+    // (StateStack: nothing yet)
+
+    // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
+    // (BehaviorTree: nothing yet)
+
+    // ===== Elm (Gameplay_Elm.cs) =====
+    // (Elm: nothing yet)
 }

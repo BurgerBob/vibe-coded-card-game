@@ -10,39 +10,38 @@ public class Slime : Enemy
     public override int MinHp => 26;
     public override int MaxHpRoll => 30;
 
-    public override void ChooseIntent(Random rng)
-    {
-        IntentHits = 1;
-        if (Turn % 2 == 0)
-        {
-            Intent = IntentKind.AttackDebuff;
-            IntentValue = 4;
-        }
-        else
-        {
-            Intent = IntentKind.Attack;
-            IntentValue = 7;
-        }
-    }
+    public override Intent NextIntent(int turn, Random rng) =>
+        turn % 2 == 0 ? new Intent(IntentKind.AttackDebuff, 4) : new Intent(IntentKind.Attack, 7);
 
-    public override void ExecuteIntent()
-    {
-        Game.EnemyAttack(this, IntentValue);
-        if (Intent == IntentKind.AttackDebuff)
-            Game.ApplyToPlayer(StatusKind.Weak, 1);
-    }
-
-    public override void DrawBody(Vector2 c)
+    public override void DrawBody(Vector2 c, in EnemyLook look)
     {
         float squish = MathF.Sin(Game.Time * 3f) * 4f;
-        var body = Tint(new Color(150, 90, 200, 230));
+        var body = look.Tint(new Color(150, 90, 200, 230));
         Raylib.DrawEllipse((int)c.X, (int)(c.Y + 35), 62 + squish, 38 - squish * 0.5f, body);
         Raylib.DrawCircleV(new Vector2(c.X, c.Y + 12 + squish * 0.5f), 42 - squish * 0.3f, body);
-        Raylib.DrawCircleV(new Vector2(c.X - 16, c.Y - 4), 10, Tint(new Color(220, 190, 250, 160)));
+        Raylib.DrawCircleV(new Vector2(c.X - 16, c.Y - 4), 10, look.Tint(new Color(220, 190, 250, 160)));
         // Eyes
-        Raylib.DrawCircleV(new Vector2(c.X - 15, c.Y + 12), 9, Tint(Color.White));
-        Raylib.DrawCircleV(new Vector2(c.X + 15, c.Y + 12), 9, Tint(Color.White));
-        Raylib.DrawCircleV(new Vector2(c.X - 17, c.Y + 14), 4, Tint(Color.Black));
-        Raylib.DrawCircleV(new Vector2(c.X + 13, c.Y + 14), 4, Tint(Color.Black));
+        Raylib.DrawCircleV(new Vector2(c.X - 15, c.Y + 12), 9, look.Tint(Color.White));
+        Raylib.DrawCircleV(new Vector2(c.X + 15, c.Y + 12), 9, look.Tint(Color.White));
+        Raylib.DrawCircleV(new Vector2(c.X - 17, c.Y + 14), 4, look.Tint(Color.Black));
+        Raylib.DrawCircleV(new Vector2(c.X + 13, c.Y + 14), 4, look.Tint(Color.Black));
     }
+
+    // ===== StateMachine (Gameplay.cs) =====
+    // (StateMachine: nothing yet)
+
+    // ===== AwaitAsync (Gameplay_Await_Async.cs) =====
+    // (AwaitAsync: nothing yet)
+
+    // ===== IteratorYield (Gameplay_Iterator_Yield.cs) =====
+    // (IteratorYield: nothing yet)
+
+    // ===== StateStack (Gameplay_State_Stack.cs) =====
+    // (StateStack: nothing yet)
+
+    // ===== BehaviorTree (Gameplay_Behavior_Tree.cs) =====
+    // (BehaviorTree: nothing yet)
+
+    // ===== Elm (Gameplay_Elm.cs) =====
+    // (Elm: nothing yet)
 }
