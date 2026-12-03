@@ -837,14 +837,24 @@ public static class Gameplay
     // DRAW
     // =====================================================================
 
+    /// <summary>
+    /// The game is drawn in a fixed ScreenW x ScreenH virtual space. Program
+    /// sets these each frame to fit it in the window (scale + black bars).
+    /// </summary>
+    public static float viewScale = 1f;
+    public static Vector2 viewOffset = Vector2.Zero;
+
     public static void Draw()
     {
-        Raylib.ClearBackground(Background);
+        var view = new Camera2D { Offset = viewOffset, Target = Vector2.Zero, Rotation = 0, Zoom = viewScale };
+        Raylib.BeginMode2D(view);
+        Raylib.DrawRectangle(0, 0, ScreenW, ScreenH, Background);
+        Raylib.EndMode2D();
 
         var shake = new Vector2(
             (float)(Rng.NextDouble() * 2 - 1) * screenShake,
             (float)(Rng.NextDouble() * 2 - 1) * screenShake);
-        var cam = new Camera2D { Offset = shake, Target = Vector2.Zero, Rotation = 0, Zoom = 1 };
+        var cam = new Camera2D { Offset = viewOffset + shake * viewScale, Target = Vector2.Zero, Rotation = 0, Zoom = viewScale };
         Raylib.BeginMode2D(cam);
 
         DrawBackground();
@@ -863,10 +873,12 @@ public static class Gameplay
 
         Raylib.EndMode2D();
 
+        Raylib.BeginMode2D(view);
         DrawBanner();
         DrawEndScreen();
         if (fadeAlpha > 0)
             Raylib.DrawRectangle(0, 0, ScreenW, ScreenH, Raylib.Fade(Color.Black, fadeAlpha));
+        Raylib.EndMode2D();
     }
 
     static void DrawBackground()

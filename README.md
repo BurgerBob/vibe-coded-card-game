@@ -20,6 +20,8 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
 - Click a card to play it; attacks on a single enemy then ask for a target
   (right click or Escape to cancel).
 - **End Turn** button or the `E` key ends your turn.
+- The window can be resized (the game scales and keeps its 16:9 ratio);
+  `F11` toggles borderless fullscreen.
 - Win to fight the next combat with the same deck and HP; lose to start a
   new run.
 

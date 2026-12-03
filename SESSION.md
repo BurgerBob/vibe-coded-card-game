@@ -70,3 +70,20 @@ pour qu'il soit tenu à jour à chaque échange.
 **Réponse** : oui. Le commit `e584edb` (prototype complet) est sur
 `origin/main` ; vérifié avec `git fetch` (branche locale à jour avec le
 dépôt distant).
+
+### 6. Demande : pouvoir changer la taille de la fenêtre
+
+> Ajoute de pouvoir changer la taille de la fenêtre de jeu.
+
+**Fait :**
+- Fenêtre redimensionnable (`Program.cs`). Le jeu reste dessiné dans un
+  espace virtuel de 1280×720, mis à l'échelle dans la fenêtre en gardant ses
+  proportions, avec des bandes noires. Le dessin reste vectoriel, donc net à
+  toutes les tailles.
+- La souris est convertie en coordonnées virtuelles (`SetMouseOffset` /
+  `SetMouseScale`) : le code de `Gameplay.cs` n'a pas changé, à part la
+  caméra d'affichage (`viewScale`, `viewOffset`).
+- `F11` : plein écran sans bordure, aller-retour.
+- Testé avec des captures automatiques (code temporaire, retiré) à 900×800
+  et 1500×600 : mise à l'échelle correcte, survol d'une carte et du bouton
+  « End Turn » au bon endroit.
