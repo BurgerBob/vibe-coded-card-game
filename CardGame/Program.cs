@@ -2,11 +2,12 @@ using System.Numerics;
 using CardGame;
 using Raylib_cs;
 
-// Which gameplay implementation runs at startup. Both are always compiled;
-// F1 switches between them while playing (starts a new run).
-//   false: Gameplay.cs              (state machine: big State enum)
-//   true:  Gameplay_Await_Async.cs  (async / await)
-const bool StartWithAsync = false;
+// Which gameplay implementation runs at startup. All of them are always
+// compiled; F1 goes to the next one while playing (starts a new run).
+//   Implementation.StateMachine   Gameplay.cs                (big State enum)
+//   Implementation.AwaitAsync     Gameplay_Await_Async.cs    (async / await)
+//   Implementation.IteratorYield  Gameplay_Iterator_Yield.cs (iterators, yield return)
+const Implementation StartWith = Implementation.StateMachine;
 
 Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.ResizableWindow);
 Raylib.InitWindow(Game.ScreenW, Game.ScreenH, "Vibe Coded Card Game");
@@ -15,15 +16,15 @@ Raylib.SetExitKey(KeyboardKey.Null); // Escape cancels targeting instead of quit
 Raylib.SetTargetFPS(60);
 Visuals.LoadFont();
 
-bool useAsync = StartWithAsync;
+var impl = StartWith;
 InitGameplay();
 
 while (!Raylib.WindowShouldClose())
 {
-    // F1: switch gameplay implementation
+    // F1: next gameplay implementation
     if (Raylib.IsKeyPressed(KeyboardKey.F1))
     {
-        useAsync = !useAsync;
+        impl = (Implementation)(((int)impl + 1) % Enum.GetValues<Implementation>().Length);
         InitGameplay();
     }
 
@@ -45,20 +46,29 @@ while (!Raylib.WindowShouldClose())
 
     float dt = Math.Min(Raylib.GetFrameTime(), 1f / 20f);
     Game.Time += dt;
-    if (useAsync)
-        GameplayAsync.Update(dt);
-    else
-        Gameplay.Update(dt);
+    switch (impl)
+    {
+        case Implementation.StateMachine: Gameplay.Update(dt); break;
+        case Implementation.AwaitAsync: GameplayAsync.Update(dt); break;
+        case Implementation.IteratorYield: GameplayYield.Update(dt); break;
+    }
 
     Raylib.BeginDrawing();
     Raylib.ClearBackground(Color.Black);
     Raylib.BeginScissorMode((int)offset.X, (int)offset.Y, (int)MathF.Ceiling(Game.ScreenW * scale), (int)MathF.Ceiling(Game.ScreenH * scale));
-    if (useAsync)
-        GameplayAsync.Draw();
-    else
-        Gameplay.Draw();
+    switch (impl)
+    {
+        case Implementation.StateMachine: Gameplay.Draw(); break;
+        case Implementation.AwaitAsync: GameplayAsync.Draw(); break;
+        case Implementation.IteratorYield: GameplayYield.Draw(); break;
+    }
     Visuals.BeginScreen();
-    Visuals.DrawImplementationLabel(useAsync ? "async / await" : "state machine");
+    Visuals.DrawImplementationLabel(impl switch
+    {
+        Implementation.AwaitAsync => "async / await",
+        Implementation.IteratorYield => "iterators / yield",
+        _ => "state machine",
+    });
     Visuals.EndScreen();
     Raylib.EndScissorMode();
     Raylib.EndDrawing();
@@ -68,8 +78,12 @@ Raylib.CloseWindow();
 
 void InitGameplay()
 {
-    if (useAsync)
-        GameplayAsync.Init();
-    else
-        Gameplay.Init();
+    switch (impl)
+    {
+        case Implementation.StateMachine: Gameplay.Init(); break;
+        case Implementation.AwaitAsync: GameplayAsync.Init(); break;
+        case Implementation.IteratorYield: GameplayYield.Init(); break;
+    }
 }
+
+enum Implementation { StateMachine, AwaitAsync, IteratorYield }

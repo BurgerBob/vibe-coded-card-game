@@ -21,8 +21,8 @@ Slay the Spire).
 
 ## Architecture (consigne de l'utilisateur, à respecter)
 
-- **Deux implémentations de la boucle de combat**, toujours compilées toutes
-  les deux (pas de `#if`) :
+- **Trois implémentations de la boucle de combat**, toujours compilées
+  toutes les trois (pas de `#if`) :
   - `CardGame/Gameplay.cs` : machine à états. **Un gros `enum State`**,
     **toutes les variables à plat** à côté, un `Update()` (un grand
     `switch`) et un `Draw()`.
@@ -31,10 +31,15 @@ Slay the Spire).
     `Task.WhenAny`, `CancellationToken`, tweens async). Variables à plat
     aussi. Un ordonnanceur maison avance les `await` à chaque image, sur le
     thread principal : jamais de `Task.Delay`, de `Task.Run` ni de thread.
-  - Choix au lancement : constante `StartWithAsync` dans `Program.cs` ;
-    `F1` bascule en cours de jeu (nouvelle partie).
-  - Une règle de jeu modifiée dans l'une doit l'être aussi dans l'autre.
-- Code partagé par les deux :
+  - `CardGame/Gameplay_Iterator_Yield.cs` (classe `GameplayYield`) : la même
+    séquence en coroutines (itérateurs `yield return`) : attendre une image,
+    des secondes, une condition, une sous-routine, `All` (en parallèle),
+    `Race` (la première qui finit). Un petit exécuteur de coroutines les
+    avance à chaque image ; arrêter une routine exécute ses `finally`.
+  - Choix au lancement : constante `StartWith` dans `Program.cs` ; `F1`
+    passe à la suivante en cours de jeu (nouvelle partie).
+  - Une règle de jeu modifiée dans l'une doit l'être aussi dans les autres.
+- Code partagé par toutes :
   - `CardGame/Game.cs` : l'API des cartes et des ennemis (file d'actions
     `Game.Actions`, `Game.AttackEnemy`, `Game.EnemyAttack`…), `Game.Time`,
     `Game.Rng`, la résolution virtuelle.

@@ -22,20 +22,23 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
 - **End Turn** button or the `E` key ends your turn.
 - The window can be resized (the game scales and keeps its 16:9 ratio);
   `F11` toggles borderless fullscreen.
-- `F1` switches between the two gameplay implementations (starts a new run).
+- `F1` goes to the next gameplay implementation (starts a new run).
 - Win to fight the next combat with the same deck and HP; lose to start a
   new run.
 
 ## Code layout
 
-The combat loop exists in two implementations, both always compiled
-(choose the startup one with `StartWithAsync` in `Program.cs`, or press `F1`):
+The combat loop exists in three implementations, all always compiled
+(choose the startup one with `StartWith` in `Program.cs`, or press `F1`):
 
 - `CardGame/Gameplay.cs`: state machine, one big `State` enum with flat
   variables and one `Update()` switch.
 - `CardGame/Gameplay_Await_Async.cs`: the same sequence written with
   async/await (`Task.WhenAll`, `Task.WhenAny`, cancellation, async tweens),
   driven frame by frame on the main thread by a small scheduler.
+- `CardGame/Gameplay_Iterator_Yield.cs`: the same sequence as coroutines
+  (iterators with `yield return`: wait, sub-routines, `All`, `Race`), run by a
+  small coroutine runner.
 
 Shared code:
 

@@ -143,3 +143,38 @@ dépôt distant).
   avertissement de compilation.
 - `AGENTS.md` et `README.md` mis à jour (deux implémentations, code
   partagé, F1).
+
+### 9. Demande : une implémentation avec un itérateur qui yield
+
+> Sur le même modèle, fais une autre implémentation avec un itérateur qui
+> yield.
+
+**Fait :**
+- `Gameplay_Iterator_Yield.cs` (classe `GameplayYield`) : la boucle de
+  combat en coroutines, c'est-à-dire en itérateurs C# (`IEnumerator`,
+  `yield return`). La séquence est la même que dans la version async :
+  `RunRoutine` → `CombatRoutine` → `PlayerTurnRoutine` /
+  `EnemyTurnRoutine`, sans enum d'état, avec des variables à plat. Ce
+  qu'une routine peut attendre avec `yield return` :
+  - `null` : l'image suivante ;
+  - `Wait(s)` : des secondes ;
+  - `Until(cond)` : une condition ;
+  - une sous-routine, exécutée jusqu'au bout ;
+  - `All(...)` : plusieurs routines en parallèle, toutes ;
+  - `Race(...)` : plusieurs routines en parallèle, la première qui finit,
+    les autres sont arrêtées ;
+  - une routine lancée plus tôt avec `Start`.
+- Les itérateurs ne renvoient pas de valeur : les choix du joueur passent
+  par des variables (`chosenCard`, `pickedEnemy`).
+- Fin de combat : `RunRoutine` fait une `Race` entre le combat et
+  « combat terminé ». La routine du combat est alors arrêtée ; ses
+  itérateurs sont libérés (`Dispose`), ce qui exécute leurs `finally`.
+- Un petit exécuteur de coroutines, à la fin du fichier, fait tout avancer
+  à chaque image.
+- `Program.cs` : un enum `Implementation` (trois versions), une constante
+  `StartWith`, et `F1` qui passe à la version suivante.
+- Testé avec un pilote automatique temporaire (retiré) : ciblage, coups,
+  tour ennemi, victoire, combat suivant, défaite, nouvelle partie. Aucune
+  routine ne reste en cours après la fin d'un combat. Aucune exception,
+  aucun avertissement.
+- `AGENTS.md` et `README.md` mis à jour.
