@@ -81,4 +81,9 @@ public class Brute : Enemy
         IntentKind.Charge => [new ElmEffect.Shout("Grrr...")],
         _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
     };
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent) => intent.Kind == IntentKind.Charge
+        ? GameplayImmediate.Shout("Grrr...")
+        : GameplayImmediate.Hit(intent.Value);
 }

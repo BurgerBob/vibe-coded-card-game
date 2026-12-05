@@ -38,4 +38,7 @@ public class HiltStrike : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(9, ElmTo.Target), new ElmEffect.Draw()];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Hit(9) && GameplayImmediate.DrawCard();
 }

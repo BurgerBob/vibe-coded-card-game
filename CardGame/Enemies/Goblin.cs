@@ -65,4 +65,13 @@ public class Goblin : Enemy
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmIntent(Intent intent) =>
         [.. Enumerable.Repeat<ElmEffect>(new ElmEffect.Hit(intent.Value, ElmTo.Target), intent.Hits)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent)
+    {
+        for (int i = 0; i < intent.Hits; i++)
+            if (!GameplayImmediate.Hit(intent.Value))
+                return false;
+        return true;
+    }
 }

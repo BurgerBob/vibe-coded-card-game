@@ -71,4 +71,10 @@ public abstract class Card
     /// <summary>Elm: what the card does, as plain data. GameplayElm's pure update
     /// resolves these effects one by one, in order.</summary>
     public abstract ElmEffect[] ElmEffects { get; }
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    /// <summary>Immediate: what the card does, called every frame from the top
+    /// until it returns true. Each effect (GameplayImmediate.Hit, Block...) is a
+    /// step that remembers it is done; `&&` stops at the first unfinished one.</summary>
+    public abstract bool PlayImmediate();
 }

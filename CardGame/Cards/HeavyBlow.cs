@@ -35,4 +35,7 @@ public class HeavyBlow : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(14, ElmTo.Target)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Hit(14);
 }

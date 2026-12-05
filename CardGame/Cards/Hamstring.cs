@@ -40,4 +40,7 @@ public class Hamstring : Card
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects =>
         [new ElmEffect.Hit(4, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 2, ElmTo.Target)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Hit(4) && GameplayImmediate.Apply(StatusKind.Weak, 2);
 }

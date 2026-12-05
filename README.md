@@ -5,7 +5,8 @@ An original card game, vibe coded with AI agents.
 Current state: a prototype of a deckbuilder combat loop (in the spirit of
 Slay the Spire), in C# with [Raylib-cs](https://github.com/raylib-cs/raylib-cs),
 written six times in six programming styles to compare them, then six more
-times in Lua (report below).
+times in Lua, then once more in C# in an immediate-mode style (reports
+below).
 
 ## Build and run
 
@@ -25,7 +26,7 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
   from your hand; the **Bramble** hurts you back each time you hit it.
 - **End Turn** button or the `E` key ends your turn.
 - `Z` undoes the cards played this turn (every implementation).
-- `F1` goes to the next implementation (starts a new run), through the six
+- `F1` goes to the next implementation (starts a new run), through the seven
   C# ones then the six Lua ones. `F2` reloads the Lua scripts from disk. `F11` toggles
   borderless fullscreen; the window can be resized.
 - Win to fight the next combat with the same deck and HP; lose to start a
@@ -40,7 +41,8 @@ Requires the .NET 8 SDK (or newer). NuGet restores Raylib-cs automatically.
   `Gameplay.cs` (state machine), `Gameplay_Await_Async.cs` (async/await),
   `Gameplay_Iterator_Yield.cs` (coroutines with `yield return`),
   `Gameplay_State_Stack.cs` (pushdown automaton), `Gameplay_Behavior_Tree.cs`
-  (behavior tree), `Gameplay_Elm.cs` (Elm architecture).
+  (behavior tree), `Gameplay_Elm.cs` (Elm architecture). A seventh one came
+  later: `Gameplay_Immediate.cs` (immediate mode, see the last section).
 - Shared, style-neutral code: `Game.cs` (`Rules`: numbers and damage
   formula), `Input.cs`, `Visuals.cs` (drawing functions taking values).
 - `Cards/` and `Enemies/`: one file each, saying what the card or enemy is.
@@ -393,3 +395,76 @@ fx.discard_chosen(function(cost) return { fx.deal(t, 5 * cost) } end)
 **Limits**, as for C#: one model, one attempt per style, the authors' own
 difficulty ratings, and no human has played the Lua versions side by side
 yet.
+
+## A seventh C# style: immediate mode
+
+### Idea
+
+Write the combat loop so that it reads like calls to an immediate-mode API
+such as Dear ImGui. ImGui's three ideas, applied to *time* instead of only
+to widgets:
+
+1. **The code runs again from the top every frame.** The combat is one
+   function, `Flow()`, written as a script. Steps already finished are
+   passed through; the first unfinished one ends the frame (`return false`
+   all the way up).
+2. **A call returns the interaction**: `if (EndTurnButton(enabled))`,
+   `Hand(mode)` returns the card clicked, the targeting and Fling's choice
+   are modal popups (`Im.OpenPopup`, `Im.BeginPopupModal`...).
+3. **The state is hidden in a storage indexed by IDs** (label hashed with
+   an ID stack, `Im.PushID("play", n)`). Whatever no code reaches during a
+   frame is forgotten at the end of it.
+
+```csharp
+if (!Im.Begin("player turn")) return true;          // skipped once finished
+if (Im.Once("start")) { turn++; energy = Rules.MaxEnergy; Banner("Your Turn"); }
+if (!Im.Wait("pause", 0.6f)) return false;          // the frame stops here
+for (int i = 0; i < Rules.HandSize; i++)
+{
+    Im.PushID("draw", i);
+    if (!DrawCard()) return false;
+    Im.PopID();
+}
+```
+
+Cards and enemies are the shortest of all styles: each effect is a step,
+and `&&` stops at the first unfinished one.
+
+```csharp
+public override bool PlayImmediate() => GameplayImmediate.Hit(5) && GameplayImmediate.Hit(5);
+public override bool PlayImmediate() =>                       // Fling
+    GameplayImmediate.ChooseDiscard(out var chosen) && GameplayImmediate.Hit(5 * (chosen?.Cost ?? 0));
+```
+
+The file has two parts: `Im` (about 400 lines), a small generic
+immediate-mode library (IDs, steps, popups, a draw list in layers like
+ImDrawList, animation values keyed by `(name, object)`), and
+`GameplayImmediate` (about 850 lines), the game itself.
+
+### Findings
+
+- **The end of combat at any moment is free.** `Flow()` checks
+  `if (Over)` at the top every frame: the turn is no longer reached, so its
+  steps are forgotten. Only the card in the middle of the screen has to be
+  put away (one `Im.Once`). No cancellation token, no `finally`.
+- **No animation field in the data.** Displayed HP, flashes, lunges, card
+  positions, pulses: all are `Im.Follow`, `Im.Fire` / `Im.Pulse` values,
+  kept while the scene asks for them. The data (`Fighter`, `Foe`, piles)
+  is the rules only.
+- **The pitfall is the one of ImGui: unstable IDs.** The code that is run
+  again must take the same path, with the same IDs, up to the step that is
+  waiting. Two places needed care: an enemy's intent changes at the end of
+  the enemy turn, while its act would still be run again (fixed by
+  sections, `Im.Begin` / `Im.End`, skipped once finished); and discarding
+  the hand changes its size (the step's ID *is* the hand size, so
+  discarding a card moves on to the next step by itself). Bugs of this kind
+  would be silent: an effect played twice or skipped.
+- **Undo is simple**: the data is plain, the choice being awaited is the
+  only step alive, and the steps of the cards undone are forgotten.
+- **Not comparable on the challenge**: written directly from the full
+  `SPEC.md` (section 11 included), so the cost of Fling and the Bramble was
+  not measured as for the other styles. Fling's choice was one more step
+  with a popup; the thorns are a reaction run under the ID of the hit.
+
+Tested with the bot (3 runs of 240 s, no exception, victories, defeats and
+new runs), not yet played by hand.

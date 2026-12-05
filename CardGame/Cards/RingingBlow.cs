@@ -40,4 +40,7 @@ public class RingingBlow : Card
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects =>
         [new ElmEffect.Hit(8, ElmTo.Target), new ElmEffect.Apply(StatusKind.Vulnerable, 2, ElmTo.Target)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Hit(8) && GameplayImmediate.Apply(StatusKind.Vulnerable, 2);
 }

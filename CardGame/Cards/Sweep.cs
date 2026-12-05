@@ -35,4 +35,7 @@ public class Sweep : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Hit(8, ElmTo.EveryEnemy)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.HitAll(8);
 }

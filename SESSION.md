@@ -374,3 +374,23 @@ Dear ImGui, comment faire ? Plusieurs avenues.
 Recommandation : 2 + 4, avec les widgets de 1 et les modales de 3, en
 septième implémentation C# (`Gameplay_Immediate.cs`) plutôt qu'à la place
 de `Gameplay.cs` (dont la contrainte machine à états est fixée).
+
+### 18. Septième implémentation C# : immediate mode
+
+**Demande :** écrire la version immediate mode proposée (séquenceur +
+animations par ID, avec widgets et popups modales).
+
+**Travail fait :**
+- `CardGame/Gameplay_Immediate.cs` : la bibliothèque `Im` (pile d'ID,
+  `Once`, `Wait`, `Elapsed`, `Latch`, `Slot`, sections `Begin` / `End`,
+  pas `Step`, popups modales, liste de dessin en couches, valeurs
+  d'animation par `(nom, objet)`, oubli de ce qui n'est pas atteint) et
+  `GameplayImmediate` (la boucle `Flow()` relancée à chaque image, les
+  widgets main et End Turn, les effets appelés par les cartes, l'annulation).
+- Région « Immediate » dans `Card.cs`, `Enemy.cs`, les 16 cartes et les 6
+  ennemis (`Hit(5) && Hit(5)`…).
+- `Program.cs` : `Implementation.Immediate` après Elm (F1, `CG_IMPL`).
+- `README.md` : section « A seventh C# style: immediate mode » (idée,
+  constats) ; `AGENTS.md` : sept implémentations.
+- Test : robot 3 × 240 s sans exception (victoires, défaites, nouvelles
+  parties) ; pas encore joué à la main.

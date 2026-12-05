@@ -38,4 +38,7 @@ public class QuickBreath : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.GainEnergy(1), new ElmEffect.Draw()];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.GainEnergy(1) && GameplayImmediate.DrawCard();
 }

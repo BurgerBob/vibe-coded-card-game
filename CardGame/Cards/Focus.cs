@@ -38,4 +38,7 @@ public class Focus : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Draw(), new ElmEffect.Draw()];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.DrawCard() && GameplayImmediate.DrawCard();
 }

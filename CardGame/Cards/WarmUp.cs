@@ -35,4 +35,7 @@ public class WarmUp : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Apply(StatusKind.Strength, 2, ElmTo.Self)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Gain(StatusKind.Strength, 2);
 }

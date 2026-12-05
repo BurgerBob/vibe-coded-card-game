@@ -82,4 +82,9 @@ public class Skeleton : Enemy
         IntentKind.Defend => [new ElmEffect.Block(intent.Value)],
         _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
     };
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent) => intent.Kind == IntentKind.Defend
+        ? GameplayImmediate.Block(intent.Value)
+        : GameplayImmediate.Hit(intent.Value);
 }

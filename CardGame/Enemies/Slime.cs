@@ -68,4 +68,9 @@ public class Slime : Enemy
         IntentKind.AttackDebuff => [new ElmEffect.Hit(intent.Value, ElmTo.Target), new ElmEffect.Apply(StatusKind.Weak, 1, ElmTo.Target)],
         _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
     };
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent) => intent.Kind == IntentKind.AttackDebuff
+        ? GameplayImmediate.Hit(intent.Value) && GameplayImmediate.Apply(StatusKind.Weak, 1)
+        : GameplayImmediate.Hit(intent.Value);
 }

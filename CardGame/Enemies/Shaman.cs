@@ -75,4 +75,9 @@ public class Shaman : Enemy
         IntentKind.Buff => [new ElmEffect.Apply(StatusKind.Strength, intent.Value, ElmTo.EveryEnemy)],
         _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
     };
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent) => intent.Kind == IntentKind.Buff
+        ? GameplayImmediate.GainAllEnemies(StatusKind.Strength, intent.Value)
+        : GameplayImmediate.Hit(intent.Value);
 }

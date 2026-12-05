@@ -38,4 +38,7 @@ public class BloodPrice : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.LoseHp(3), new ElmEffect.GainEnergy(2)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.LoseHp(3) && GameplayImmediate.GainEnergy(2);
 }

@@ -41,4 +41,13 @@ public class Volley : Card
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects =>
         [.. Enumerable.Repeat<ElmEffect>(new ElmEffect.Hit(3, ElmTo.RandomEnemy), 3)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate()
+    {
+        for (int i = 0; i < 3; i++)
+            if (!GameplayImmediate.HitRandom(3)) // the enemy is picked when this hit starts
+                return false;
+        return true;
+    }
 }

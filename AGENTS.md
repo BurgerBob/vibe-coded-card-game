@@ -28,8 +28,8 @@ Slay the Spire).
 - **`SPEC.md`** : ce que la boucle de combat doit faire (règles, ordre,
   retours visuels), sans rien dire de l'organisation du code. C'est la
   référence de toutes les implémentations (pas l'une d'elles).
-- **Six implémentations de la boucle de combat** dans `CardGame/`, toujours
-  compilées toutes les six (pas de `#if`), chacune écrite d'après
+- **Sept implémentations de la boucle de combat** dans `CardGame/`, toujours
+  compilées toutes les sept (pas de `#if`), chacune écrite d'après
   `SPEC.md` dans son style :
   - `Gameplay.cs` (classe `Gameplay`) : machine à états. **Un gros
     `enum State`**, **toutes les variables à plat** à côté, un `Update()`
@@ -46,10 +46,17 @@ Slay the Spire).
     la séquence décrite comme des données.
   - `Gameplay_Elm.cs` (`GameplayElm`) : architecture Elm (modèle immuable,
     `Update` pur, effets).
+  - `Gameplay_Immediate.cs` (`GameplayImmediate`, ajoutée le 2026-12-04) :
+    immediate mode à la Dear ImGui. La boucle est une fonction relancée
+    depuis le haut à chaque image (`Im.Once`, `Im.Wait`, `Im.Begin` /
+    `Im.End`, pile d'ID), les choix sont des widgets et des popups
+    modales, les animations des valeurs gardées par ID (`Im.Follow`,
+    `Im.Pulse`), sans champ d'animation dans les données. La petite
+    bibliothèque `Im` est dans le même fichier.
   - Choix au lancement : constante `StartWith` dans `Program.cs` ; `F1`
     passe à la suivante en cours de jeu (nouvelle partie).
   - Une règle de jeu modifiée : la changer dans `SPEC.md`, puis dans les
-    six implémentations.
+    sept implémentations C# (et les six en Lua).
 - Code partagé, **neutre** (il ne doit favoriser aucun style) :
   - `Game.cs` : `Game.Time`, `Game.Rng`, la taille d'écran, et `Rules`
     (constantes et formule de dégâts).
@@ -65,7 +72,7 @@ Slay the Spire).
   (`// ===== Elm (Gameplay_Elm.cs) =====`…) du fichier de la carte ou de
   l'ennemi et de la classe de base. Une implémentation ne touche que ses
   régions et son fichier.
-- Nouvelle carte ou nouvel ennemi : un fichier (avec les six régions),
+- Nouvelle carte ou nouvel ennemi : un fichier (avec les sept régions),
   l'ajouter à `Card.All` / `Enemy.All`, puis l'écrire dans chaque style.
 - **Robot de test** : `CG_BOT=<secondes>` (et `CG_IMPL=<nom>`) lance un
   robot qui clique au hasard, prend des captures et écrit `bot.log` dans le

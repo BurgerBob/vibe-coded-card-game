@@ -38,4 +38,7 @@ public class ShieldBash : Card
 
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects => [new ElmEffect.Block(5), new ElmEffect.Hit(5, ElmTo.Target)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool PlayImmediate() => GameplayImmediate.Block(5) && GameplayImmediate.Hit(5);
 }

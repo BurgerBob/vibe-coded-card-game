@@ -107,4 +107,12 @@ public class Bramble : Enemy
         _ => [new ElmEffect.Hit(intent.Value, ElmTo.Target)],
     };
     public override ElmEffect[] ElmWhenHit => [new ElmEffect.Thorns(Thorns)];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    public override bool ActImmediate(Intent intent) => intent.Kind == IntentKind.Defend
+        ? GameplayImmediate.Block(intent.Value)
+        : GameplayImmediate.Hit(intent.Value);
+
+    // Thorns: after each player hit on it, the player takes a thorns hit.
+    public override bool OnHitImmediate() => GameplayImmediate.Thorns(Thorns);
 }

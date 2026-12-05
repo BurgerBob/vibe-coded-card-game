@@ -46,4 +46,9 @@ public class Fling : Card
     // ===== Elm (Gameplay_Elm.cs) =====
     public override ElmEffect[] ElmEffects =>
         [new ElmEffect.DiscardChosen(chosen => [new ElmEffect.Hit(5 * (chosen?.Cost ?? 0), ElmTo.Target)])];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    // The player's choice is one more step: `chosen` is known once it is done.
+    public override bool PlayImmediate() =>
+        GameplayImmediate.ChooseDiscard(out var chosen) && GameplayImmediate.Hit(5 * (chosen?.Cost ?? 0));
 }

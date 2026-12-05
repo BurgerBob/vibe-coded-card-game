@@ -11,6 +11,7 @@ using Raylib_cs;
 //   Implementation.StateStack    Gameplay_State_Stack.cs     (state stack)
 //   Implementation.BehaviorTree  Gameplay_Behavior_Tree.cs   (behavior tree)
 //   Implementation.Elm           Gameplay_Elm.cs             (Elm architecture)
+//   Implementation.Immediate     Gameplay_Immediate.cs       (immediate mode, à la Dear ImGui)
 // and six in Lua (NLua), one folder each in Lua/ (see Lua/API.md):
 //   Implementation.LuaCoroutine     Lua/coroutine/      (coroutines)
 //   Implementation.LuaStateMachine  Lua/state_machine/  (state machine)
@@ -94,6 +95,7 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         case Implementation.StateStack: GameplayStateStack.Update(dt); break;
         case Implementation.BehaviorTree: GameplayTree.Update(dt); break;
         case Implementation.Elm: GameplayElm.Update(dt); break;
+        case Implementation.Immediate: GameplayImmediate.Update(dt); break;
         default: GameplayLua.Update(dt); break;
         }
 
@@ -108,6 +110,7 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         case Implementation.StateStack: GameplayStateStack.Draw(); break;
         case Implementation.BehaviorTree: GameplayTree.Draw(); break;
         case Implementation.Elm: GameplayElm.Draw(); break;
+        case Implementation.Immediate: GameplayImmediate.Draw(); break;
         default: GameplayLua.Draw(); break;
         }
         Visuals.BeginScreen();
@@ -119,6 +122,7 @@ while (!Raylib.WindowShouldClose() && (!bot || botTime < botSeconds))
         Implementation.StateStack => "state stack",
         Implementation.BehaviorTree => "behavior tree",
         Implementation.Elm => "Elm architecture",
+        Implementation.Immediate => "immediate mode",
         Implementation.LuaCoroutine => "Lua: coroutines",
         Implementation.LuaStateMachine => "Lua: state machine",
         Implementation.LuaStateStack => "Lua: state stack",
@@ -162,6 +166,7 @@ void InitGameplay()
         case Implementation.StateStack: GameplayStateStack.Init(); break;
         case Implementation.BehaviorTree: GameplayTree.Init(); break;
         case Implementation.Elm: GameplayElm.Init(); break;
+        case Implementation.Immediate: GameplayImmediate.Init(); break;
         default: GameplayLua.Init(LuaFolder(impl)!); break;
     }
 }
@@ -225,6 +230,6 @@ void BotInput()
 
 enum Implementation
 {
-    StateMachine, AwaitAsync, IteratorYield, StateStack, BehaviorTree, Elm,
+    StateMachine, AwaitAsync, IteratorYield, StateStack, BehaviorTree, Elm, Immediate,
     LuaCoroutine, LuaStateMachine, LuaStateStack, LuaBehaviorTree, LuaContinuations, LuaClosureQueue,
 }

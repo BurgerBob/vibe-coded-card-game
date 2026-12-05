@@ -93,6 +93,15 @@ public abstract class Enemy
     public abstract ElmEffect[] ElmIntent(Intent intent);
     /// <summary>Elm: this enemy's reaction right after each player hit on it (ElmTo.Target is the player).</summary>
     public virtual ElmEffect[] ElmWhenHit => [];
+
+    // ===== Immediate (Gameplay_Immediate.cs) =====
+    /// <summary>Immediate: what the intent does, called every frame from the top
+    /// until it returns true (see Card.PlayImmediate). The source is this enemy,
+    /// the target the player.</summary>
+    public abstract bool ActImmediate(Intent intent);
+    /// <summary>Immediate: reaction right after each player hit on this enemy
+    /// (even the one that kills it), called the same way. Nothing by default.</summary>
+    public virtual bool OnHitImmediate() => true;
 }
 
 /// <summary>Everything Visuals.DrawEnemy needs to draw one enemy, this frame.</summary>
