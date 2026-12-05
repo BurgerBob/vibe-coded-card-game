@@ -349,3 +349,28 @@ l'analyse, ajoutés à `README.md`.
   table `game`) ; `CardGame/Lua/API.md` ; six squelettes ; F1 passe par les
   douze versions, F2 recharge les scripts ; le robot marche aussi en Lua
   (`CG_IMPL=LuaCoroutine`…), une erreur Lua donne sa trace dans `bot.log`.
+
+### 17. Question : une boucle de combat façon immediate mode (Dear ImGui)
+
+**Demande :** si on écrivait la boucle de combat d'après `SPEC.md` pour
+qu'elle ressemble au maximum à des appels d'une API immediate mode à la
+Dear ImGui, comment faire ? Plusieurs avenues.
+
+**Réponse (pas de code modifié) :** cinq avenues.
+1. Widgets de jeu immediate mode (`if (ui.Card(id, …))`,
+   `ui.EnemyTarget(i)`), la logique restant une machine à états.
+2. Séquenceur immediate mode : toute la boucle est une fonction relancée
+   à chaque image depuis le haut ; `Seq.Wait`, `Seq.Do` (effet joué une
+   seule fois, mémorisé par ID), pile d'ID (`PushID`) pour les boucles ;
+   l'image s'arrête au premier pas pas fini.
+3. Phases d'attente du joueur vues comme des popups modales ImGui
+   (`BeginPopupModal("Targeting")`, choix de Fling sans fermeture, écran
+   de fin).
+4. Animations sans variables : stockage implicite par ID (`Anim.Spring`,
+   `Anim.Flash`, textes flottants « tire et oublie »).
+5. Une seule fonction logique + dessin en deux passes (événements puis
+   rendu, comme `OnGUI` de Unity), clic résolu avec l'élément « chaud » de
+   l'image précédente.
+Recommandation : 2 + 4, avec les widgets de 1 et les modales de 3, en
+septième implémentation C# (`Gameplay_Immediate.cs`) plutôt qu'à la place
+de `Gameplay.cs` (dont la contrainte machine à états est fixée).
