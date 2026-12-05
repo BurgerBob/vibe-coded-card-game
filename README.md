@@ -468,3 +468,286 @@ ImDrawList, animation values keyed by `(name, object)`), and
 
 Tested with the bot (3 runs of 240 s, no exception, victories, defeats and
 new runs), not yet played by hand.
+
+## One piece of code in every implementation
+
+The same moment of the spec in all thirteen versions: the **start of the
+player turn** (SPEC.md section 2, steps 1 and 2). Block back to 0, Energy
+refilled, banner "Your Turn", wait about 0.6 s, then draw 5 cards about
+0.12 s apart. Twin Cut and Fling above show how a *card* is written; this
+shows how the *flow* is written. The excerpts are cut down (undo, debug
+traces and random seeds left out, marked `...`), not rewritten.
+
+### C#
+
+**State machine** (`Gameplay.cs`): the step is split across the entry
+switch (`Go`) and the per-frame switch (`Update`), with a countdown.
+
+```csharp
+// Go(next): what happens once, when a state starts
+case State.PlayerTurnStart:
+    turn++;
+    playerBlock = 0;
+    energy = maxEnergy;
+    energyPulse = 1;
+    Banner("Your Turn", TurnBannerTime);
+    timer = DrawDelay;                       // 0.6 s
+    break;
+case State.DrawCards:
+    drawsLeft = Rules.HandSize;
+    break;
+
+// Update(dt): what happens every frame, and when to leave
+case State.PlayerTurnStart:
+    if (timer > 0) break;
+    Go(State.DrawCards);
+    break;
+case State.DrawCards:
+    if (timer > 0) break;
+    if (drawsLeft == 0) { Go(State.ChooseCard); break; }
+    drawsLeft--;
+    DrawOneCard();
+    timer = DrawGap;                         // 0.12 s
+    break;
+```
+
+**async/await** (`Gameplay_Await_Async.cs`): reads like the spec; the
+banner runs beside the turn (`Forget`), the token cancels it all.
+
+```csharp
+static async Task PlayerTurnAsync(CancellationToken ct)
+{
+    turn++;
+    player.Block = 0;
+    energy = maxEnergy;
+    energyPulse = 1;
+    Forget(Banner("Your Turn", 1.2f, ct));
+    await Seconds(0.6f, ct);
+    for (int i = 0; i < Rules.HandSize; i++)
+        await DrawAsync(ct);                 // waits its own 0.12 s
+    ...
+}
+```
+
+**yield** (`Gameplay_Iterator_Yield.cs`): the same shape, with
+`yield return` instead of `await`.
+
+```csharp
+static IEnumerator PlayerTurn()
+{
+    turn++;
+    Hero.Block = 0;
+    energy = Rules.MaxEnergy;
+    Pulse(v => energyPulse = v);
+    ShowBanner("Your Turn");
+    yield return Wait(0.6f);
+    for (int i = 0; i < Rules.HandSize; i++)
+        yield return DrawCard();             // waits its own 0.12 s
+    ...
+}
+```
+
+**State stack** (`Gameplay_State_Stack.cs`): the turn is a state that
+pushes the rest of the turn as a sequence of states, then pops.
+
+```csharp
+public override void Enter()
+{
+    World.TurnNumber++;
+    World.Player.Block = 0;
+    World.Player.Energy = World.Player.MaxEnergy;
+    World.EnergyPulse = 1;
+    World.ShowBanner("Your Turn", 1.1f);
+
+    var steps = new List<State> { new Wait(0.6f, "Wait(banner)") };
+    for (int i = 0; i < Rules.HandSize; i++) steps.Add(new DrawCard());
+    steps.Add(new ChooseCard());
+    steps.Add(new DiscardHand());
+    Machine.PushSequence(steps);
+}
+
+public override void Resume() => Machine.Pop();
+```
+
+**Behavior tree** (`Gameplay_Behavior_Tree.cs`): the sequence is data;
+the actions are plain methods (`StartPlayerTurn`).
+
+```csharp
+static BT.Node PlayerTurn() => Sequence(
+    Do(StartPlayerTurn),                     // turn++, block 0, energy, banner
+    Wait(0.6f),
+    Repeat(Rules.HandSize, BT.Draw()).Named("Draw"),
+    UntilFailure(Sequence(...)),             // the choices
+    ...);
+```
+
+**Elm** (`Gameplay_Elm.cs`): a pure function returns the new model, the
+steps still to run (`Then`) and the side effects for the view (`Cmd`).
+
+```csharp
+static Out StartPlayerTurn(Model m)
+{
+    var draws = Enumerable.Repeat<Step>(new Step.Resolve(new ElmEffect.Draw(), Who.Player, null), Rules.HandSize);
+    return Out.Of(
+        (m with { Turn = m.Turn + 1, Player = m.Player with { Block = 0 }, Energy = Rules.MaxEnergy, UndoPoint = null })
+            .Then([new Step.Pause(0.6f), .. draws, new Step.AwaitChoice()]),
+        new Cmd.PulseIt(Pulse.Energy), new Cmd.Banner("Your Turn", 1.2f));
+}
+```
+
+**Immediate mode** (`Gameplay_Immediate.cs`): called every frame from the
+top; finished steps are passed through, the first unfinished one ends the
+frame.
+
+```csharp
+static bool PlayerTurn()
+{
+    if (!Im.Begin("player turn")) return true;
+    if (Im.Once("start"))
+    {
+        turn++;
+        Hero.Block = 0;
+        energy = Rules.MaxEnergy;
+        Im.Fire("pulse", "energy");
+        Banner("Your Turn");
+        ...
+    }
+    if (!Im.Wait("pause", 0.6f)) return false;
+    for (int i = 0; i < Rules.HandSize; i++)
+    {
+        Im.PushID("draw", i);
+        if (!DrawCard()) return false;       // a step with its own 0.12 s
+        Im.PopID();
+    }
+    ...
+}
+```
+
+### Lua
+
+**Coroutines** (`Lua/coroutine/flow.lua`): the shortest; `wait` yields.
+
+```lua
+local function player_turn()
+  local p = S.player
+  S.turn = S.turn + 1
+  p.block = 0
+  S.energy = S.max_energy
+  fx.energy_pulse = 1
+  fx.banner("Your Turn", 1.2)
+  wait(0.6)
+  step("draw " .. game.rules.hand_size, function()
+    for _ = 1, game.rules.hand_size do E.draw() end
+  end)
+  step("choose", choose)
+  ...
+end
+```
+
+**State machine** (`Lua/state_machine/main.lua`): one big `if` /
+`elseif`, as in `Gameplay.cs`, with one state more for the pause.
+
+```lua
+elseif state == PLAYER_TURN_START then
+  turn = turn + 1
+  block = 0
+  energy = max_energy
+  energy_pulse = 1
+  show_banner("Your Turn", 1.0)
+  set_state(PLAYER_BANNER, 0.6)
+
+elseif state == PLAYER_BANNER then
+  if timer <= 0 then
+    draws_left = RULES.hand_size
+    set_state(PLAYER_DRAW)
+  end
+
+elseif state == PLAYER_DRAW then
+  if timer <= 0 then
+    if draws_left == 0 then
+      set_state(CHOOSE)
+    else
+      draw_one()
+      draws_left = draws_left - 1
+      timer = 0.12
+    end
+  end
+```
+
+**State stack** (`Lua/state_stack/turns.lua`): same idea as in C#.
+
+```lua
+function PlayerTurn:enter()
+  S.turn = S.turn + 1
+  S.player.block = 0
+  S.energy = S.max_energy
+  fx.energy_pulse = 1
+  W.banner("Your Turn", 1.0)
+  local seq = { Wait.new(0.6) }
+  for _ = 1, game.rules.hand_size do seq[#seq + 1] = Action.new(E.draw) end
+  seq[#seq + 1] = player.Choice.new()
+  seq[#seq + 1] = EndPlayerTurn.new()
+  self:push_sequence(seq)
+end
+```
+
+**Behavior tree** (`Lua/behavior_tree/flow.lua`): the whole turn as one
+table of nodes.
+
+```lua
+local player_turn = bt.seq{ name = "Player turn",
+  bt.act("Start", function(bb) W.start_player_turn(bb) bb.turn_over = false end),
+  bt.wait(0.6),
+  bt.times(game.rules.hand_size, bt.seq{ name = "Draw", bt.act(nil, W.draw_card), bt.wait(0.12) }),
+  bt.repeat_until(function(bb) return bb.turn_over end, choice, "Choices"),
+  ...
+}
+```
+
+**Continuations** (`Lua/continuations/combat.lua`): each "then" is one
+more nested callback.
+
+```lua
+function C.player_turn(done)
+  S.turn = S.turn + 1
+  S.player.block = 0
+  S.energy = S.max_energy
+  S.vis.energy_pulse = 1
+  banner("Your Turn", 1.0)
+  S.wait(0.6, function()
+    flow.times(rules.hand_size, function(_, again) A.draw(again) end, function()
+      C.choose(function() C.end_player_turn(done) end)
+    end)
+  end)
+end
+```
+
+**Closure queue** (`Lua/closure_queue/combat.lua`): the turn queues the
+actions that come next.
+
+```lua
+function C.player_turn()
+  return A.once("start of player turn", function()
+    local S = W.S
+    S.turn = S.turn + 1
+    S.player.block = 0
+    S.energy = S.max_energy
+    W.V.energy_pulse = 1
+    W.banner("Your Turn")
+    W.Q:next(A.wait(0.6, "banner: Your Turn"))
+    for i = 1, R.hand_size do W.Q:next(fx.draw(("draw %d/%d"):format(i, R.hand_size))) end
+    W.Q:next(C.choose())
+  end)
+end
+```
+
+### What it shows
+
+- **Written as a sequence, read top to bottom**: async/await, yield, Lua
+  coroutines, immediate mode. The code follows the order of the spec.
+- **Sequence built as data, then run**: state stack, behavior tree, Elm,
+  closure queue. Short to write; the waits are objects in a list.
+- **Sequence spread over states**: the two state machines. Each pause
+  becomes one more state and a countdown; the order of the spec is no
+  longer visible in one place.
+- **Sequence as nesting**: continuations. Each step indents the next one.

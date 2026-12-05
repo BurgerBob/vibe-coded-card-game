@@ -394,3 +394,17 @@ animations par ID, avec widgets et popups modales).
   constats) ; `AGENTS.md` : sept implémentations.
 - Test : robot 3 × 240 s sans exception (victoires, défaites, nouvelles
   parties) ; pas encore joué à la main.
+
+### 19. README : un même bout de code dans chaque implémentation
+
+**Demande :** une section du README qui prend un bout de code typique et
+le montre dans chaque implémentation.
+
+**Travail fait :** section « One piece of code in every implementation »
+à la fin de `README.md`. Les cartes (Twin Cut, Fling) étant déjà
+comparées, l'extrait choisi est le déroulement du **début du tour du
+joueur** (Block à 0, énergie, bannière, 0,6 s, pioche de 5 cartes), tiré
+du vrai code des 13 versions (7 en C#, 6 en Lua), raccourci (annulation et
+traces retirées, marquées `...`), avec une ligne d'explication par style et
+un court bilan (séquence lue de haut en bas, séquence en données, séquence
+répartie en états, séquence en imbrication).
